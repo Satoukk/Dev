@@ -1,9 +1,18 @@
 import { Hono } from 'hono'
 
-const app = new Hono()
+type Bindings = {
+  devpath_db:D1Database
+}
 
-app.get('/', (c) => {
-  return c.text('Hello Hono!')
+const app = new Hono<{Bindings:Bindings}>()
+
+
+app.get('/api/v1/db-test', async (c) => {
+  const result = await c.env.devpath_db
+    .prepare('select 1 as connected')
+    .first()
+
+  return c.json(result)
 })
 
 export default app
