@@ -1,5 +1,6 @@
 import {createUserWithEmailAndPassword,updateProfile,sendEmailVerification} from "firebase/auth"
 import { auth } from "../lib/firebase"
+import { signInWithEmailAndPassword } from "firebase/auth";
 
 export const singUp = async ( 
     username:string,
@@ -50,3 +51,16 @@ export const getIdToken = async () => {
 
     return await user.getIdToken(true);
 };
+
+export const login = async(
+    email:string,
+    password:string
+) =>{
+    const credential = await signInWithEmailAndPassword(
+        auth,
+        email,
+        password
+    );
+
+    return credential.user;
+}

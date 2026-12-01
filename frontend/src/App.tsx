@@ -1,8 +1,9 @@
-import { useState } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
 import SignUp from './page/SingUp'
 import Verification from "./page/Verification"
+import Login from "./page/Login"
+
 
 function App() {
     return(
@@ -11,6 +12,7 @@ function App() {
             <Routes>
                 <Route path="/" element={<SignUp />} />
                 <Route path="/Verification" element={<Verification/>}/>
+                <Route path="/Login" element={<Login/>}/>
             </Routes>
        </BrowserRouter>
       </>

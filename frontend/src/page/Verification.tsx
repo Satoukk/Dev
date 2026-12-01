@@ -1,5 +1,7 @@
 import { checkEmailVerification,getDisplayName,getIdToken } from "../auth/authService";
 import { useState } from "react"
+import { Link } from "react-router-dom"
+import styles from "../css/Verification.module.css"
 
 export default function Verification(){
     const [message,setMessage] = useState("");
@@ -34,10 +36,16 @@ export default function Verification(){
         }
     }
     return(
-        <>
-            <h1>メールを確認してください</h1>
-            <button onClick = {verificationhandler}>メール認証完了</button>
-            <p>{message}</p>
-        </>
+        <main className={styles.page}>
+            <section className={styles.card}>
+                <div className={styles.brand}><span className={styles.brandMark}>D</span><span>DevPath</span></div>
+                <div className={styles.icon} aria-hidden="true">✉</div>
+                <div className={styles.heading}><p className={styles.eyebrow}>ONE LAST STEP</p><h1>メールを確認してください</h1><p className={styles.description}>登録したメールアドレスに確認メールをお送りしました。メール内の案内に沿って認証したあと、下のボタンを押してください。</p></div>
+                <button className={styles.submit} type="button" onClick={verificationhandler}>メール認証を確認する</button>
+                {message && <p className={styles.message} role="status">{message}</p>}
+                <p className={styles.footer}>認証後はこちらから <Link to="/Login">ログイン</Link></p>
+            </section>
+            <p className={styles.copyright}>© 2025 DevPath</p>
+        </main>
     )
 }
