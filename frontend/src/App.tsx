@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import SignUp from './page/SingUp'
 import Verification from "./page/Verification"
 import Login from "./page/Login"
+import Settings from "./page/Settings"
 
 
 function App() {
@@ -13,6 +14,7 @@ function App() {
                 <Route path="/" element={<SignUp />} />
                 <Route path="/Verification" element={<Verification/>}/>
                 <Route path="/Login" element={<Login/>}/>
+                <Route path="/Settings" element={<Settings/>}/>
             </Routes>
        </BrowserRouter>
       </>
