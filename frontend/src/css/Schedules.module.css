@@ -1,0 +1,84 @@
+/* コンポーネント全体 */
+.container {
+    padding: 16px;
+}
+
+/* 直近の予定・すべて見る */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+.header h2 {
+    font-size: 18px;
+    color: #513d45;
+    margin: 0;
+}
+
+.header a {
+    color: #ce7797;
+    font-size: 14px;
+    text-decoration: none;
+}
+
+/* 予定カード */
+.card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background-color: white;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+/* 日付部分 */
+.date {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: #fce8ef;
+    border-radius: 12px;
+    padding: 10px;
+    min-width: 56px;
+    color: #ce7797;
+}
+
+.date span {
+    font-size: 12px;
+}
+
+.date strong {
+    font-size: 28px;
+}
+
+/* 予定の詳細 */
+.detail {
+    flex: 1;
+    min-width: 0;
+}
+
+.detail h3 {
+    font-size: 16px;
+    color: #513d45;
+    margin: 0 0 4px;
+}
+
+.detail p {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #806b72;
+    margin: 4px 0;
+}
+
+/* 右側の矢印 */
+.card > svg {
+    color: #bda4ae;
+    flex-shrink: 0;
+}

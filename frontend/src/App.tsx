@@ -4,6 +4,7 @@ import SignUp from './page/SingUp'
 import Verification from "./page/Verification"
 import Login from "./page/Login"
 import Settings from "./page/Settings"
+import Home from "./page/Home"
 
 
 function App() {
@@ -15,6 +16,7 @@ function App() {
                 <Route path="/Verification" element={<Verification/>}/>
                 <Route path="/Login" element={<Login/>}/>
                 <Route path="/Settings" element={<Settings/>}/>
+                <Route path="/Home" element={<Home/>}/>
             </Routes>
        </BrowserRouter>
       </>
