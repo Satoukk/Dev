@@ -1,22 +1,88 @@
-.box{
-    display: flex;
-    gap: 10px;
+
+.box {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
 }
+
 .card {
-    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
-    background-color: white;
-    border-radius: 16px;
-    padding: 16px;
+    justify-content: center;
+    gap: 12px;
+    background: #ffffff;
+    border: 1px solid #f1e3e8;
+    border-radius: 20px;
+    padding: 24px 12px;
+    min-width: 0;
+    box-shadow: 0 4px 16px rgba(112, 64, 84, 0.05);
+    transition: transform 0.2s;
 }
 
 .card p {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
     color: #806b72;
 }
 
 .card strong {
-    font-size: 28px;
-    color: #ce7797;
+    font-size: 36px;
+    line-height: 1.2;
+    font-weight: 700;
+    color: #b65c80;
+}
+
+.card:nth-child(1) {
+    border-top: 4px solid #e9a3bd;
+}
+
+.card:nth-child(2) {
+    border-top: 4px solid #ebcd92;
+}
+
+.card:nth-child(2) strong {
+    color: #b1833b;
+}
+
+.card:nth-child(3) {
+    border-top: 4px solid #a5d5b9;
+}
+
+.card:nth-child(3) strong {
+    color: #538d76;
+}
+
+.card strong::after {
+    content: " 社";
+    font-size: 12px;
+    font-weight: 400;
+    color: #917c84;
+}
+
+@media (hover: hover) {
+    .card:hover {
+        transform: translateY(-3px);
+    }
+}
+
+@media (max-width: 600px) {
+    .box {
+        gap: 8px;
+    }
+
+    .card {
+        padding: 18px 6px;
+        border-radius: 14px;
+        gap: 8px;
+    }
+
+    .card p {
+        font-size: 11px;
+    }
+
+    .card strong {
+        font-size: 28px;
+    }
 }

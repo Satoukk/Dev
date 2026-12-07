@@ -1,0 +1,51 @@
+
+.home {
+    min-height: 100svh;
+    width: 100%;
+    background: linear-gradient(
+        160deg,
+        #fff9f5 0%,
+        #fff2f6 100%
+    );
+    color: #513d45;
+    text-align: left;
+    box-sizing: border-box;
+    color-scheme: light;
+}
+
+.home * {
+    box-sizing: border-box;
+}
+
+.main {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 24px 120px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+}
+
+.introduction h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 700;
+    color: #513d45;
+}
+
+.introduction p {
+    font-size: 14px;
+    color: #917c84;
+}
+
+@media (max-width: 600px) {
+    .main {
+        padding: 16px 16px 110px;
+        gap: 20px;
+    }
+
+    .introduction h2 {
+        font-size: 21px;
+    }
+}

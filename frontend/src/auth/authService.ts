@@ -43,6 +43,9 @@ export const getDisplayName = async () => {
 
 //トークンを取得
 export const getIdToken = async () => {
+
+    await auth.authStateReady();
+
     const user = auth.currentUser;
 
     if (!user) {

@@ -1,11 +1,43 @@
+
 .header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 16px;
+    padding: 20px 24px;
+    background: rgba(255, 255, 255, 0.85);
+    border-bottom: 1px solid #f2e2e7;
+    backdrop-filter: blur(12px);
 }
 
 .header h1 {
     margin: 0;
-    font-size: 36px;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    color: #b65c80;
+}
+
+.header a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: #fff1f5;
+    transition: background 0.2s;
+}
+
+.header a:hover {
+    background: #f8dce6;
+}
+
+@media (max-width: 600px) {
+    .header {
+        padding: 16px;
+    }
+
+    .header h1 {
+        font-size: 26px;
+    }
 }

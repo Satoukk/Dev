@@ -29,7 +29,7 @@ export const authMiddleware = createMiddleware<{
         }
         const token = authorization.slice(7);
         const projectId = c.env.FIREBASE_PROJECT_ID;
-
+        console.log("確認用ID:",projectId);
         let payload: JWTPayload;
 
         try{
@@ -74,6 +74,8 @@ export const authMiddleware = createMiddleware<{
             await next();
 
         }catch(error){
+             console.error("JWT検証エラー:", error);
+
               return c.json({ message: "認証に失敗しました" }, 401);
         }
     }
