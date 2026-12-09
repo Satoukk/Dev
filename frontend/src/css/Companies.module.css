@@ -1,0 +1,194 @@
+.searchBox {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background-color: #ffffff;
+    border: 1px solid #f0dfe5;
+    border-radius: 14px;
+    color: #917c84;
+}
+
+.searchBox input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 14px;
+    color: #513d45;
+}
+
+.searchBox input::placeholder {
+    color: #a9949d;
+}
+
+.searchBox:focus-within {
+    border-color: #b65c80;
+    box-shadow: 0 0 0 3px #fce8ef;
+}
+.filters {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 12px 0;
+}
+
+.filters button {
+    padding: 10px 16px;
+    border: 1px solid #f0dfe5;
+    border-radius: 24px;
+    background-color: white;
+    color: #806b72;
+    font-size: 13px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.filters button.active {
+    background-color: #b65c80;
+    border-color: #b65c80;
+    color: white;
+}
+.count {
+    font-size: 13px;
+    color: #806b72;
+    margin: 12px 0;
+    text-align: left;
+}
+
+.empty {
+    padding: 40px 16px;
+    background-color: #ffffff;
+    border: 1px solid #f0dfe5;
+    border-radius: 16px;
+    color: #917c84;
+    font-size: 14px;
+    text-align: center;
+}
+
+.loading {
+    padding: 40px 16px;
+    text-align: center;
+    color: #917c84;
+    font-size: 14px;
+}
+.container {
+    width: 100%;
+    min-height: 100svh;
+    background: linear-gradient(
+        160deg,
+        #fff9f5,
+        #fff2f6
+    );
+    color: #513d45;
+    text-align: left;
+    box-sizing: border-box;
+    color-scheme: light;
+}
+
+.container * {
+    box-sizing: border-box;
+}
+
+.main {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 24px 120px;
+}
+
+.main h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #513d45;
+    margin-bottom: 20px;
+}
+.companyList {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+
+    padding: 20px;
+    background-color: #ffffff;
+    border: 1px solid #f0dfe5;
+    border-radius: 18px;
+
+    box-shadow: 0 4px 12px rgba(112, 64, 84, 0.05);
+    transition: 0.2s;
+}
+
+.card h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: #513d45;
+    overflow-wrap: anywhere;
+}
+
+.card p {
+    margin: 0;
+    font-size: 13px;
+    color: #806b72;
+}
+
+.card span {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 5px 12px;
+    background-color: #fce8ef;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #b65c80;
+}
+@media (max-width: 600px) {
+    .main {
+        padding: 16px 16px 110px;
+    }
+
+    .card {
+        padding: 16px;
+        border-radius: 14px;
+    }
+
+    .card h3 {
+        font-size: 16px;
+    }
+
+    .companyList {
+        gap: 10px;
+    }
+}
+.card .in_progress {
+    background-color: #fff1d9;
+    color: #946516;
+}
+
+.card .offered {
+    background-color: #e5f4ea;
+    color: #387655;
+}
+
+.card .rejected {
+    background-color: #fce5e5;
+    color: #b54c4c;
+}
+
+.card .withdrawn {
+    background-color: #eeeaf4;
+    color: #78658c;
+}
+
+.card .not_applied {
+    background-color: #efefef;
+    color: #777777;
+}

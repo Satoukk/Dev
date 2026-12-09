@@ -53,8 +53,22 @@ export default function Home(){
     })
     useEffect(()=>{
         //企業情報取得
+
+     
+
         const companyhandler = async () =>{
-            const response = await fetch("/api/v1/dashboard");
+        const token = await getIdToken();
+
+        const response = await fetch("/api/v1/dashboard",{
+                  headers: {
+                  Authorization: `Bearer ${token}`
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error("企業情報の取得に失敗しました");
+            }
+
             const result = await response.json();
             
             setCompany(result.data)

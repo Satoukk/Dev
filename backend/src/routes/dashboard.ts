@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-
+import { authMiddleware } from "../middleware/auth";
 type Bindings = {
     devpath_db: D1Database;
 };
@@ -7,8 +7,11 @@ type Bindings = {
 const dashboard = new Hono<{ Bindings: Bindings }>();
 
 
-dashboard.get("/", async (c) => {
+
+dashboard.get("/",authMiddleware, async (c) => {
     const db = c.env.devpath_db
+
+    const uid = c.get("uid");
 
     const result = await db.prepare(`
         SELECT
@@ -22,7 +25,8 @@ dashboard.get("/", async (c) => {
         FROM companies AS c
         LEFT JOIN applications AS a
             ON c.id = a.company_id
-    `).first();
+        WHERE c.user_id = ?
+   `).bind(uid).first();
 
     return c.json({
         data:result

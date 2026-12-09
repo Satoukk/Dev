@@ -5,7 +5,7 @@ import Verification from "./page/Verification"
 import Login from "./page/Login"
 import Settings from "./page/Settings"
 import Home from "./page/Home"
-
+import Companies from "./page/Companies";
 
 function App() {
     return(
@@ -17,6 +17,7 @@ function App() {
                 <Route path="/Login" element={<Login/>}/>
                 <Route path="/Settings" element={<Settings/>}/>
                 <Route path="/Home" element={<Home/>}/>
+                <Route path="/Companies" element={<Companies/>}/>
             </Routes>
        </BrowserRouter>
       </>
