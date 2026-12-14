@@ -1,0 +1,305 @@
+
+/* ページ全体 */
+
+.container {
+    min-height: 100dvh;
+    background-color: #fff9f5;
+    color: #513d45;
+}
+
+/* ヘッダー */
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 20px 24px;
+    background-color: #ffffff;
+    border-bottom: 1px solid #f0dfe5;
+}
+
+.header h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.backButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 10px;
+    border: none;
+    border-radius: 10px;
+
+    background-color: transparent;
+    color: #b65c80;
+    cursor: pointer;
+}
+
+.backButton:hover {
+    background-color: #fcecf3;
+}
+
+/* メインコンテンツ */
+
+.main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 24px 20px 100px;
+}
+
+/* フォーム */
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+
+    padding: 28px;
+    background-color: #ffffff;
+    border: 1px solid #f0dfe5;
+    border-radius: 20px;
+
+    box-shadow: 0 4px 12px rgba(81, 61, 69, 0.04);
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.required {
+    font-size: 11px;
+    color: #bf5555;
+}
+
+.optional {
+    font-size: 11px;
+    color: #917c84;
+    font-weight: 400;
+}
+
+/* 入力欄 */
+
+.input,
+.textarea {
+    width: 100%;
+    box-sizing: border-box;
+
+    padding: 14px;
+    border: 1px solid #e5d3db;
+    border-radius: 10px;
+
+    background-color: #ffffff;
+    color: #513d45;
+
+    font-family: inherit;
+    font-size: 14px;
+
+    transition: border-color 0.2s,
+                box-shadow 0.2s;
+}
+
+.input:focus,
+.textarea:focus {
+    outline: none;
+    border-color: #b65c80;
+    box-shadow: 0 0 0 3px rgba(182, 92, 128, 0.12);
+}
+
+.input::placeholder,
+.textarea::placeholder {
+    color: #a9949d;
+}
+
+.textarea {
+    min-height: 120px;
+    line-height: 1.8;
+    resize: vertical;
+}
+
+/* 選考名の候補 */
+
+.presetLabel {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: #917c84;
+}
+
+.presetGroup {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.presetButton {
+    padding: 8px 14px;
+    border: 1px solid #e5d3db;
+    border-radius: 20px;
+
+    background-color: #fff5f8;
+    color: #b65c80;
+
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+
+    transition: background-color 0.2s,
+                border-color 0.2s;
+}
+
+.presetButton:hover {
+    background-color: #fcecf3;
+    border-color: #b65c80;
+}
+
+.selected {
+    background-color: #b65c80;
+    border-color: #b65c80;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.selected:hover {
+    background-color: #9e496c;
+    border-color: #9e496c;
+}
+
+/* 文字数表示 */
+
+.charCount {
+    margin: 0;
+    text-align: right;
+    font-size: 12px;
+    color: #917c84;
+}
+
+/* 補足情報 */
+
+.notice {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    padding: 16px;
+    background-color: #fff9f5;
+    border-radius: 10px;
+}
+
+.noticeTitle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    margin: 0;
+    color: #b65c80;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.noticeText {
+    margin: 0;
+    color: #917c84;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* 登録ボタン */
+
+.submitButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    width: 100%;
+    padding: 16px;
+    box-sizing: border-box;
+
+    border: none;
+    border-radius: 12px;
+
+    background-color: #b65c80;
+    color: #ffffff;
+
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+
+    transition: background-color 0.2s;
+}
+
+.submitButton:hover {
+    background-color: #9e496c;
+}
+
+.submitButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* エラー表示 */
+
+.error {
+    margin: 0;
+    padding: 14px;
+
+    background-color: #ffe5e5;
+    border-radius: 10px;
+
+    color: #bf5555;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+/* キーボード操作 */
+
+.backButton:focus-visible,
+.presetButton:focus-visible,
+.submitButton:focus-visible {
+    outline: 2px solid #b65c80;
+    outline-offset: 3px;
+}
+
+/* スマートフォン対応 */
+
+@media (max-width: 600px) {
+    .header {
+        padding: 16px;
+    }
+
+    .header h1 {
+        font-size: 18px;
+    }
+
+    .main {
+        padding: 16px 16px 80px;
+    }
+
+    .form {
+        padding: 20px 16px;
+        gap: 20px;
+    }
+
+    .presetGroup {
+        gap: 6px;
+    }
+
+    .presetButton {
+        padding: 8px 12px;
+    }
+}

@@ -1,0 +1,481 @@
+
+/* =========================
+   ページ全体
+========================= */
+
+.container {
+    min-height: 100dvh;
+    background-color: #fff9f5;
+    color: #513d45;
+}
+
+/* =========================
+   ヘッダー
+========================= */
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding: 20px 24px;
+    background-color: #ffffff;
+    border-bottom: 1px solid #f0dfe5;
+}
+
+.header h1 {
+    flex: 1;
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.header button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    padding: 10px;
+    border: none;
+    border-radius: 10px;
+    background-color: transparent;
+    color: #b65c80;
+    cursor: pointer;
+}
+
+.header button:hover {
+    background-color: #fcecf3;
+}
+
+/* =========================
+   メインコンテンツ
+========================= */
+
+.main {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 24px 20px 100px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* =========================
+   企業プロフィール
+========================= */
+
+.profileCard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+
+    padding: 32px 24px;
+    background-color: #ffffff;
+    border: 1px solid #f0dfe5;
+    border-radius: 20px;
+
+    box-shadow: 0 4px 12px rgba(81, 61, 69, 0.04);
+}
+
+.character {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+
+    background-color: #fcecf3;
+    font-size: 48px;
+}
+
+.companyName {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.industry {
+    margin: 0;
+    font-size: 14px;
+    color: #917c84;
+}
+
+/* =========================
+   選考ステータス
+========================= */
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 6px 14px;
+    border-radius: 20px;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.in_progress {
+    background-color: #fff0d6;
+    color: #9e711e;
+}
+
+.offered {
+    background-color: #e1f4e8;
+    color: #39805a;
+}
+
+.rejected {
+    background-color: #ffe5e5;
+    color: #bf5555;
+}
+
+.withdrawn {
+    background-color: #eeeeee;
+    color: #777777;
+}
+
+.not_applied {
+    background-color: #e8edf5;
+    color: #65758b;
+}
+
+/* =========================
+   基本情報カード
+========================= */
+
+.infoCard {
+    padding: 24px;
+    background-color: #ffffff;
+    border: 1px solid #f0dfe5;
+    border-radius: 18px;
+
+    box-shadow: 0 4px 12px rgba(81, 61, 69, 0.04);
+}
+
+.sectionTitle {
+    margin: 0 0 16px;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.infoRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+
+    padding: 16px 0;
+    border-bottom: 1px solid #f0dfe5;
+}
+
+.infoLabel {
+    flex-shrink: 0;
+    color: #917c84;
+    font-size: 14px;
+}
+
+.infoValue {
+    min-width: 0;
+    color: #513d45;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.websiteLink {
+    color: #b65c80;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.websiteLink:hover {
+    text-decoration: underline;
+}
+
+/* =========================
+   メモ
+========================= */
+
+.memoSection {
+    margin-top: 20px;
+}
+
+.memoLabel {
+    margin: 0 0 10px;
+    font-size: 14px;
+    color: #917c84;
+}
+
+.memo {
+    margin: 0;
+    padding: 16px;
+
+    background-color: #fff9f5;
+    border-radius: 10px;
+
+    font-size: 14px;
+    line-height: 1.8;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* =========================
+   応募・選考情報
+========================= */
+
+.applicationSection {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.sectionHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sectionHeader .sectionTitle {
+    margin: 0;
+}
+
+.addButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    padding: 10px 16px;
+    border: none;
+    border-radius: 10px;
+
+    background-color: #b65c80;
+    color: #ffffff;
+
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.addButton:hover {
+    background-color: #9e496c;
+}
+
+/* =========================
+   応募カード
+========================= */
+
+.applicationCard {
+    padding: 20px;
+    background-color: #ffffff;
+    border: 1px solid #f0dfe5;
+    border-radius: 16px;
+}
+
+.applicationHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding-bottom: 16px;
+    border-bottom: 1px solid #f0dfe5;
+}
+
+.applicationName {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.applicationDate {
+    margin: 0;
+    font-size: 12px;
+    color: #917c84;
+}
+
+/* =========================
+   選考ステップ
+========================= */
+
+.steps {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding-top: 20px;
+}
+
+.step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    font-size: 14px;
+}
+
+.stepName {
+    flex: 1;
+}
+
+.stepStatus {
+    font-size: 12px;
+    color: #917c84;
+}
+
+.completed {
+    color: #579879;
+}
+
+.pending {
+    color: #b65c80;
+}
+
+.notStarted {
+    color: #c9bbc1;
+}
+
+/* =========================
+   データなし・読み込み・エラー
+========================= */
+
+.empty {
+    padding: 32px 20px;
+    background-color: #ffffff;
+    border: 1px dashed #e2cdd6;
+    border-radius: 14px;
+
+    text-align: center;
+    font-size: 14px;
+    color: #917c84;
+}
+
+.loading {
+    padding: 40px;
+    text-align: center;
+    color: #917c84;
+}
+
+.error {
+    padding: 16px;
+    background-color: #ffe5e5;
+    border-radius: 10px;
+
+    color: #bf5555;
+    font-size: 14px;
+}
+
+/* =========================
+   キーボード操作
+========================= */
+
+.header button:focus-visible,
+.addButton:focus-visible,
+.websiteLink:focus-visible {
+    outline: 2px solid #b65c80;
+    outline-offset: 3px;
+}
+
+/* =========================
+   スマートフォン対応
+========================= */
+
+@media (max-width: 600px) {
+    .header {
+        padding: 16px;
+    }
+
+    .header h1 {
+        font-size: 18px;
+    }
+
+    .main {
+        padding: 16px 16px 100px;
+        gap: 20px;
+    }
+
+    .profileCard {
+        padding: 24px 16px;
+    }
+
+    .companyName {
+        font-size: 20px;
+    }
+
+    .infoCard {
+        padding: 16px;
+    }
+
+    .applicationCard {
+        padding: 16px;
+    }
+
+    .sectionTitle {
+        font-size: 16px;
+    }
+
+    .addButton {
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+}
+
+.failed {
+    color: #bf5555;
+}
+
+.steps .sectionTitle {
+    margin: 0;
+    font-size: 15px;
+}
+
+.failed {
+    color: #bf5555;
+}
+
+.steps .sectionTitle {
+    margin: 0;
+    font-size: 15px;
+}
+
+/* 選考詳細への遷移ボタン */
+
+.stepButton {
+    width: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+
+    border: none;
+    border-radius: 10px;
+
+    background-color: transparent;
+    color: inherit;
+    font-family: inherit;
+    text-align: left;
+
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.stepButton:hover {
+    background-color: #fcecf3;
+}
+
+.stepButton:focus-visible {
+    outline: 2px solid #b65c80;
+    outline-offset: 3px;
+}

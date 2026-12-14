@@ -94,6 +94,19 @@ export default function Companies() {
         <div className={styles.container}>
             <Header title="企業一覧"/>
 
+            <div className={styles.toolbar}>
+                <h2>登録企業</h2>
+
+                <button
+                    type="button"
+                    className={styles.addButton}
+                    onClick={() => navigate("/Companies/New")}
+                >
+                    <Plus size={18}/>
+                    企業登録
+                </button>
+            </div>
+
             <main className={styles.main}>
                 <h2>登録企業</h2>
 
@@ -138,8 +151,10 @@ export default function Companies() {
 
                 <div className={styles.companyList}>
                     {filteredCompanies.map((company) => (
-                        <div className={styles.card} key={company.id}>
-
+                        <div  key={company.id}
+                            className={styles.card}
+                            onClick={() => navigate(`/Companies/${company.id}`)}
+                         >
                             <h3>{company.name}</h3>
 
                             <p>{company.industry ?? "業界未設定"}</p>

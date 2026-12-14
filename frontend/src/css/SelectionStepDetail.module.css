@@ -1,0 +1,310 @@
+
+/* ページ全体 */
+
+.container {
+    min-height: 100dvh;
+    background-color: #fff9f5;
+    color: #513d45;
+}
+
+/* ヘッダー */
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding: 20px 24px;
+    background-color: #ffffff;
+    border-bottom: 1px solid #f0dfe5;
+}
+
+.header h1 {
+    flex: 1;
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.backButton,
+.editButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+
+    padding: 10px;
+    border: none;
+    border-radius: 10px;
+
+    background-color: transparent;
+    color: #b65c80;
+    cursor: pointer;
+}
+
+.backButton:hover,
+.editButton:hover {
+    background-color: #fcecf3;
+}
+
+/* メインコンテンツ */
+
+.main {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 24px 20px 100px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+/* 選考プロフィール */
+
+.profileCard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+
+    padding: 32px 24px;
+    background-color: #ffffff;
+    border: 1px solid #f0dfe5;
+    border-radius: 20px;
+
+    box-shadow: 0 4px 12px rgba(81, 61, 69, 0.04);
+}
+
+.stepIcon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+
+    background-color: #fcecf3;
+    color: #b65c80;
+}
+
+.stepName {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 700;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+/* 選考結果 */
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    padding: 8px 16px;
+    border-radius: 20px;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.pending {
+    background-color: #fff0d6;
+    color: #9e711e;
+}
+
+.passed {
+    background-color: #e1f4e8;
+    color: #39805a;
+}
+
+.failed {
+    background-color: #ffe5e5;
+    color: #bf5555;
+}
+
+/* 情報カード */
+
+.infoCard {
+    padding: 24px;
+    background-color: #ffffff;
+    border: 1px solid #f0dfe5;
+    border-radius: 18px;
+
+    box-shadow: 0 4px 12px rgba(81, 61, 69, 0.04);
+}
+
+.sectionTitle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    margin: 0 0 16px;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.sectionTitle svg {
+    flex-shrink: 0;
+    color: #b65c80;
+}
+
+.infoRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+
+    padding: 16px 0;
+    border-bottom: 1px solid #f0dfe5;
+}
+
+.infoLabel {
+    flex-shrink: 0;
+    color: #917c84;
+    font-size: 14px;
+}
+
+.infoValue {
+    min-width: 0;
+    color: #513d45;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+/* メモ・質問・回答 */
+
+.memoSection {
+    margin-top: 20px;
+}
+
+.memoLabel {
+    margin: 0 0 10px;
+    font-size: 14px;
+    color: #917c84;
+}
+
+.textContent {
+    margin: 0;
+    padding: 16px;
+
+    background-color: #fff9f5;
+    border-radius: 10px;
+
+    font-size: 14px;
+    line-height: 1.8;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.empty {
+    margin: 0;
+    padding: 20px;
+
+    background-color: #fff9f5;
+    border-radius: 10px;
+
+    color: #917c84;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* 削除ボタン */
+
+.deleteButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    width: 100%;
+    padding: 16px;
+    box-sizing: border-box;
+
+    background-color: #ffffff;
+    border: 1px solid #e6b9b9;
+    border-radius: 12px;
+
+    color: #bf5555;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    transition: background-color 0.2s;
+}
+
+.deleteButton:hover {
+    background-color: #ffe5e5;
+}
+
+.deleteButton:disabled,
+.editButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* 読み込み・エラー */
+
+.loading {
+    padding: 40px;
+    text-align: center;
+    color: #917c84;
+}
+
+.error {
+    padding: 16px;
+    background-color: #ffe5e5;
+    border-radius: 10px;
+
+    color: #bf5555;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+/* キーボード操作 */
+
+.backButton:focus-visible,
+.editButton:focus-visible,
+.deleteButton:focus-visible {
+    outline: 2px solid #b65c80;
+    outline-offset: 3px;
+}
+
+/* スマートフォン対応 */
+
+@media (max-width: 600px) {
+    .header {
+        padding: 16px;
+    }
+
+    .header h1 {
+        font-size: 18px;
+    }
+
+    .main {
+        padding: 16px 16px 100px;
+        gap: 20px;
+    }
+
+    .profileCard {
+        padding: 24px 16px;
+    }
+
+    .stepName {
+        font-size: 20px;
+    }
+
+    .infoCard {
+        padding: 16px;
+    }
+
+    .sectionTitle {
+        font-size: 16px;
+    }
+}
