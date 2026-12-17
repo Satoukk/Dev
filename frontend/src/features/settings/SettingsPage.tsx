@@ -1,26 +1,117 @@
-import {useState} from 'react'
-import {useNavigate} from 'react-router-dom'
-import {EmailAuthProvider,reauthenticateWithCredential,signOut} from 'firebase/auth'
-import {auth} from '../../lib/firebase'
-import {api} from '../../lib/api'
-import {useResource} from '../../hooks/useResource'
-import type {Settings,Profile} from '../../types/domain'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { EmailAuthProvider, reauthenticateWithCredential, signOut } from 'firebase/auth'
+import { auth } from '../../lib/firebase'
+import { api } from '../../lib/api'
+import { optional, value } from '../../lib/formData'
+import { useResource } from '../../hooks/useResource'
+import type { Settings, Profile } from '../../types/domain'
 import { Card, Field, Form, Header, Loading } from '../../components/ui'
-import { value, optional } from '../../lib/formData'
-export function SettingsPage(){
-  const p=useResource<Profile>('/users/me'),s=useResource<Settings>('/settings'),navigate=useNavigate(),[notice,setNotice]=useState(''),[deleting,setDeleting]=useState(false)
-  if(!p.data||!s.data)return <Loading error={p.error??s.error} retry={()=>{p.refresh();s.refresh()}}/>
-  return <><Header title="設定" back="/"/><Card><Form onSave={async f=>{
-    setNotice('');const year=optional(f,'graduationYear')
-    await api('/users/me','PATCH',{displayName:optional(f,'displayName'),graduationYear:year?Number(year):null})
-    try{await api('/settings','PATCH',{eventsEnabled:f.has('eventsEnabled'),animationsEnabled:f.has('animationsEnabled')})}catch{throw new Error('プロフィールは保存されましたが、演出設定の保存に失敗しました。もう一度保存してください。')}
+
+function PreferencesForm({ profile, settings, onSave }: {
+  profile: Profile
+  settings: Settings
+  onSave: (data: FormData) => Promise<void>
+}) {
+  return (
+    <Form onSave={onSave}>
+      <h2>アカウント</h2>
+      <Field label="表示名">
+        <input name="displayName" maxLength={50} defaultValue={profile.displayName ?? ''} />
+      </Field>
+      <Field label="卒業予定年">
+        <input name="graduationYear" type="number" min={2000} max={2200} defaultValue={profile.graduationYear ?? ''} />
+      </Field>
+      <h2>アプリ設定</h2>
+      <label><input type="checkbox" name="eventsEnabled" defaultChecked={settings.eventsEnabled} /> 感情イベント</label>
+      <label><input type="checkbox" name="animationsEnabled" defaultChecked={settings.animationsEnabled} /> アニメーション</label>
+    </Form>
+  )
+}
+
+function AccountDeletion({ onDelete, onCancel }: {
+  onDelete: (data: FormData) => Promise<void>
+  onCancel: () => void
+}) {
+  return (
+    <Card>
+      <h2>アカウント削除</h2>
+      <p>企業・応募・選考・予定などの全データが削除されます。この操作は元に戻せません。</p>
+      <Form label="アカウントを削除する" onSave={onDelete}>
+        <Field label="現在のパスワード">
+          <input name="password" type="password" autoComplete="current-password" required />
+        </Field>
+      </Form>
+      <button onClick={onCancel}>キャンセル</button>
+    </Card>
+  )
+}
+
+export function SettingsPage() {
+  const profile = useResource<Profile>('/users/me')
+  const settings = useResource<Settings>('/settings')
+  const navigate = useNavigate()
+  const [notice, setNotice] = useState('')
+  const [deleting, setDeleting] = useState(false)
+
+  async function savePreferences(form: FormData) {
+    setNotice('')
+    const year = optional(form, 'graduationYear')
+    await api('/users/me', 'PATCH', {
+      displayName: optional(form, 'displayName'),
+      graduationYear: year ? Number(year) : null,
+    })
+
+    try {
+      await api('/settings', 'PATCH', {
+        eventsEnabled: form.has('eventsEnabled'),
+        animationsEnabled: form.has('animationsEnabled'),
+      })
+    } catch {
+      throw new Error('プロフィールは保存されましたが、演出設定の保存に失敗しました。もう一度保存してください。')
+    }
     setNotice('保存しました')
-  }}><h2>アカウント</h2><Field label="表示名"><input name="displayName" maxLength={50} defaultValue={p.data.displayName??''}/></Field><Field label="卒業予定年"><input name="graduationYear" type="number" min={2000} max={2200} defaultValue={p.data.graduationYear??''}/></Field><h2>アプリ設定</h2><label><input type="checkbox" name="eventsEnabled" defaultChecked={s.data.eventsEnabled}/> 感情イベント</label><label><input type="checkbox" name="animationsEnabled" defaultChecked={s.data.animationsEnabled}/> アニメーション</label></Form><p role="status">{notice}</p></Card><Card><button onClick={async()=>{if(confirm('ログアウトしますか？')){try{await signOut(auth);navigate('/login')}catch{setNotice('ログアウトに失敗しました')}}}}>ログアウト</button> <button onClick={()=>setDeleting(true)}>アカウント削除</button></Card>{deleting&&<Card><h2>アカウント削除</h2><p>企業・応募・選考・予定などの全データが削除されます。この操作は元に戻せません。</p><Form label="アカウントを削除する" onSave={async f=>{
-    if(!confirm('本当にアカウントを削除しますか？'))return
-    const u=auth.currentUser;if(!u?.email)throw new Error('再ログインしてください')
-    await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,value(f,'password')))
-    await u.getIdToken(true)
-    const result=await api<{status:string}|undefined>('/users/me','DELETE')
-    await signOut(auth);navigate('/login',{replace:true,state:{deletion:result?'削除を受け付けました。処理完了まで時間がかかる場合があります。':'アカウントを削除しました。'}})
-  }}><Field label="現在のパスワード"><input name="password" type="password" autoComplete="current-password" required/></Field></Form><button onClick={()=>setDeleting(false)}>キャンセル</button></Card>}</>
+  }
+
+  async function handleLogout() {
+    if (!confirm('ログアウトしますか？')) return
+    try {
+      await signOut(auth)
+      navigate('/login')
+    } catch {
+      setNotice('ログアウトに失敗しました')
+    }
+  }
+
+  async function handleDelete(form: FormData) {
+    if (!confirm('本当にアカウントを削除しますか？')) return
+    const user = auth.currentUser
+    if (!user?.email) throw new Error('再ログインしてください')
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, value(form, 'password')))
+    await user.getIdToken(true)
+    const result = await api<{ status: string } | undefined>('/users/me', 'DELETE')
+    await signOut(auth)
+    navigate('/login', { replace: true, state: {
+      deletion: result ? '削除を受け付けました。処理完了まで時間がかかる場合があります。' : 'アカウントを削除しました。',
+    } })
+  }
+
+  if (!profile.data || !settings.data) {
+    return <Loading error={profile.error ?? settings.error} retry={() => { profile.refresh(); settings.refresh() }} />
+  }
+
+  return (
+    <>
+      <Header title="設定" back="/" />
+      <Card>
+        <PreferencesForm profile={profile.data} settings={settings.data} onSave={savePreferences} />
+        <p role="status">{notice}</p>
+      </Card>
+      <Card>
+        <button onClick={handleLogout}>ログアウト</button>{' '}
+        <button onClick={() => setDeleting(true)}>アカウント削除</button>
+      </Card>
+      {deleting && <AccountDeletion onDelete={handleDelete} onCancel={() => setDeleting(false)} />}
+    </>
+  )
 }
