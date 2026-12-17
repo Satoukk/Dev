@@ -1,0 +1,5 @@
+FIREBASE_PROJECT_ID=your-project-id
+FIREBASE_API_KEY=your-web-api-key
+# Local testing only: use a dedicated development service account.
+# FIREBASE_SERVICE_ACCOUNT_EMAIL=
+# FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY=
