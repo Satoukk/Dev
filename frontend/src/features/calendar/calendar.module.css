@@ -1,1 +1,90 @@
-.header{display:flex;align-items:center;justify-content:space-between;gap:8px}.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:4px;margin-top:10px}.grid span{font-size:.8rem;color:#89717d;padding:8px 0}.grid button{border:0;background:transparent;min-height:43px;padding:4px;font-size:.9rem;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}.grid button small{height:10px;font-size:.55rem;color:#cc5878}.grid .active{background:#cf5579;color:white}.grid .active small{color:white}.event{display:block;text-align:left;border:0;border-bottom:1px solid #efdce5;border-radius:0;background:white;width:100%;padding:14px 4px}.event small{display:block;color:#826b75;margin-top:4px}.backdrop{position:fixed;inset:0;background:#43243366;display:grid;place-items:center;padding:15px;z-index:20}.modal{background:#fff9fb;border-radius:18px;padding:20px;width:min(100%,520px);max-height:90dvh;overflow:auto}.times{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  text-align:center;
+  gap:4px;
+  margin-top:10px
+}
+
+.grid span {
+  font-size:.8rem;
+  color:#89717d;
+  padding:8px 0
+}
+
+.grid button {
+  border:0;
+  background:transparent;
+  min-height:43px;
+  padding:4px;
+  font-size:.9rem;
+  border-radius:12px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center
+}
+
+.grid button small {
+  height:10px;
+  font-size:.55rem;
+  color:#cc5878
+}
+
+.grid .active {
+  background:#cf5579;
+  color:white
+}
+
+.grid .active small {
+  color:white
+}
+
+.event {
+  display:block;
+  text-align:left;
+  border:0;
+  border-bottom:1px solid #efdce5;
+  border-radius:0;
+  background:white;
+  width:100%;
+  padding:14px 4px
+}
+
+.event small {
+  display:block;
+  color:#826b75;
+  margin-top:4px
+}
+
+.backdrop {
+  position:fixed;
+  inset:0;
+  background:#43243366;
+  display:grid;
+  place-items:center;
+  padding:15px;
+  z-index:20
+}
+
+.modal {
+  background:#fff9fb;
+  border-radius:18px;
+  padding:20px;
+  width:min(100%,520px);
+  max-height:90dvh;
+  overflow:auto
+}
+
+.times {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px
+}
