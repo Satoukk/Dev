@@ -1,36 +1,20 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-
-import SignUp from './page/SingUp'
-import Verification from "./page/Verification"
-import Login from "./page/Login"
-import Settings from "./page/Settings"
-import Home from "./page/Home"
-import Companies from "./page/Companies";
-import CompanyNew from "./page/CompanyNew";
-import CompanyDetail from "./page/CompanyDetail";
-import ApplicationNew from "./page/ApplicationNew";
-import SelectionStepNew from "./page/SelectionStepNew";
-import SelectionStepDetail from "./page/SelectionStepDetail";
-function App() {
-    return(
-      <>
-       <BrowserRouter>
-            <Routes>
-                <Route path="/" element={<SignUp />} />
-                <Route path="/Verification" element={<Verification/>}/>
-                <Route path="/Login" element={<Login/>}/>
-                <Route path="/Settings" element={<Settings/>}/>
-                <Route path="/Home" element={<Home/>}/>
-                <Route path="/Companies" element={<Companies />}/>
-                <Route path="/Companies/New" element={<CompanyNew />}/>
-                <Route path="/Companies/:id" element={<CompanyDetail />}/>
-                <Route path="/Companies/:id/Applications/New" element={<ApplicationNew />}/>
-                <Route path="/Companies/:id/Applications/:applicationId/Steps/New" element={<SelectionStepNew />}/>
-                <Route path="/Companies/:id/Applications/:applicationId/Steps/:stepId" element={<SelectionStepDetail />}/>
-            </Routes>
-       </BrowserRouter>
-      </>
-    )
+import {BrowserRouter,Routes,Route,Navigate,Outlet,useLocation,Link} from 'react-router-dom'
+import {AuthProvider,useAuth} from './features/auth/AuthContext'
+import {AuthPage,VerifyEmail} from './features/auth/AuthPages'
+import {Layout} from './components/Layout'
+import {Loading} from './components/ui'
+import {HomePage} from './features/home/HomePage'
+import {Companies,CompanyEditor,CompanyDetail} from './features/companies/CompanyPages'
+import {ApplicationNew,ApplicationDetail} from './features/applications/ApplicationPages'
+import {CalendarPage} from './features/calendar/CalendarPage'
+import {RoomsPage} from './features/rooms/RoomsPage'
+import {SettingsPage} from './features/settings/SettingsPage'
+function Protected(){
+  const {user,loading,ready,error,retry}=useAuth(),location=useLocation(),from=location.pathname+location.search
+  if(loading)return <Loading/>
+  if(!user)return <Navigate to="/login" state={{from}} replace/>
+  if(!user.emailVerified)return <Navigate to="/verify-email" state={{from}} replace/>
+  if(!ready)return <Loading error={error||undefined} retry={retry}/>
+  return <Outlet/>
 }
-
-export default App
+export default function App(){return <BrowserRouter><AuthProvider><Routes><Route path="/login" element={<AuthPage mode="login"/>}/><Route path="/signup" element={<AuthPage mode="signup"/>}/><Route path="/reset-password" element={<AuthPage mode="reset"/>}/><Route path="/verify-email" element={<VerifyEmail/>}/><Route element={<Protected/>}><Route element={<Layout/>}><Route index element={<HomePage/>}/><Route path="/companies" element={<Companies/>}/><Route path="/companies/new" element={<CompanyEditor/>}/><Route path="/companies/:id" element={<CompanyDetail/>}/><Route path="/companies/:id/edit" element={<CompanyEditor/>}/><Route path="/companies/:id/applications/new" element={<ApplicationNew/>}/><Route path="/applications/:id" element={<ApplicationDetail/>}/><Route path="/calendar" element={<CalendarPage/>}/><Route path="/rooms" element={<RoomsPage/>}/><Route path="/settings" element={<SettingsPage/>}/><Route path="*" element={<><h1>ページがありません</h1><Link to="/">ホームに戻る</Link></>}/></Route></Route></Routes></AuthProvider></BrowserRouter>}

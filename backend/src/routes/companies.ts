@@ -1,389 +1,60 @@
-
-import { Hono } from "hono";
-import { authMiddleware } from "../middleware/auth";
-import type { AppEnv } from "../types/env";
-import { validateCompany } from "../validators/companyValidator";
-import { validateApplication } from "../validators/applicationValidator";
-
-const companies = new Hono<AppEnv>();
-
-// 企業一覧取得API
-companies.get("/", authMiddleware, async (c) => {
-
-    const uid = c.get("uid");
-    const db = c.env.devpath_db;
-
-    const result = await db.prepare(`
-        SELECT
-            c.id,
-            c.name,
-            c.industry,
-            c.job_type,
-            c.room_code,
-            a.status
-        FROM companies AS c
-        LEFT JOIN applications AS a
-            ON a.id = (
-                SELECT id
-                FROM applications
-                WHERE company_id = c.id
-                ORDER BY applied_on DESC, created_at DESC, id DESC
-                LIMIT 1
-            )
-        WHERE c.user_id = ?
-        ORDER BY c.created_at DESC
-    `).bind(uid).all();
-
-    return c.json({
-        data: result.results
-    });
-});
-
-// 企業登録API
-companies.post("/", authMiddleware, async (c) => {
-
-    const uid = c.get("uid");
-    const db = c.env.devpath_db;
-
-    // リクエストデータの取得
-    let body: unknown;
-
-    try {
-        body = await c.req.json();
-    } catch {
-        return c.json({
-            message: "JSON形式が不正です"
-        }, 400);
-    }
-
-    // バリデーション
-    const validation = validateCompany(body);
-
-    if (!validation.success) {
-        return c.json({
-            message: validation.message
-        }, 400);
-    }
-
-    // 検証済みのデータを取得
-    const data = validation.data;
-    const application = data.initialApplication;
-
-    const companyId = crypto.randomUUID();
-    const now = new Date().toISOString();
-
-    try {
-
-        // 企業登録用SQL
-        const insertCompany = db.prepare(`
-            INSERT INTO companies (
-                id,
-                user_id,
-                name,
-                character_id,
-                room_code,
-                website_url,
-                industry,
-                job_type,
-                memo,
-                created_at,
-                updated_at
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).bind(
-            companyId,
-            uid,
-            data.name,
-            data.characterId,
-            data.roomCode,
-            data.websiteUrl,
-            data.industry,
-            data.jobType,
-            data.memo,
-            now,
-            now
-        );
-
-        let applicationId: string | null = null;
-
-        if (application !== undefined) {
-
-            applicationId = crypto.randomUUID();
-
-            const insertApplication = db.prepare(`
-                INSERT INTO applications (
-                    id,
-                    company_id,
-                    application_label,
-                    application_type,
-                    applied_on,
-                    status,
-                    created_at,
-                    updated_at
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            `).bind(
-                applicationId,
-                companyId,
-                application.applicationLabel,
-                application.applicationType,
-                application.appliedOn,
-                "in_progress",
-                now,
-                now
-            );
-
-            await db.batch([
-                insertCompany,
-                insertApplication
-            ]);
-
-        } else {
-
-            await insertCompany.run();
-
-        }
-
-        return c.json({
-            message: "企業を登録しました",
-            data: {
-                id: companyId,
-                applicationId
-            }
-        }, 201);
-
-    } catch (error) {
-
-        console.error("企業登録処理に失敗しました", error);
-
-        return c.json({
-            message: "企業の登録に失敗しました"
-        }, 500);
-    }
-});
-
-
-companies.get("/:id", authMiddleware, async (c) => {
-
-    const uid = c.get("uid");
-    const companyId = c.req.param("id");
-    const db = c.env.devpath_db;
-
-    try {
-
-        const company = await db.prepare(`
-            SELECT
-                c.id,
-                c.name,
-                c.character_id,
-                c.industry,
-                c.job_type,
-                c.room_code,
-                c.website_url,
-                c.memo,
-                a.status
-            FROM companies AS c
-            LEFT JOIN applications AS a
-                ON a.id = (
-                    SELECT id
-                    FROM applications
-                    WHERE company_id = c.id
-                    ORDER BY applied_on DESC, created_at DESC, id DESC
-                    LIMIT 1
-                )
-            WHERE c.id = ?
-                AND c.user_id = ?
-        `).bind(companyId, uid).first();
-
-        if (!company) {
-            return c.json({
-                message: "企業が見つかりません"
-            }, 404);
-        }
-
-        return c.json({
-            data: company
-        }, 200);
-
-    } catch (error) {
-
-        console.error("企業詳細取得エラー", error);
-
-        return c.json({
-            message: "企業情報の取得に失敗しました"
-        }, 500);
-
-    }
-});
-
-
-
-companies.get("/:id/applications", authMiddleware, async (c) => {
-
-    const uid = c.get("uid");
-    const companyId = c.req.param("id");
-    const db = c.env.devpath_db;
-
-    try {
-
-        // 企業の存在と所有者を確認
-        const company = await db.prepare(`
-            SELECT id
-            FROM companies
-            WHERE id = ?
-                AND user_id = ?
-        `).bind(companyId, uid).first();
-
-        if (!company) {
-            return c.json({
-                message: "企業が見つかりません"
-            }, 404);
-        }
-
-        // 応募情報を取得
-        const result = await db.prepare(`
-            SELECT
-                a.id,
-                a.company_id,
-                a.application_label,
-                a.application_type,
-                a.position_name,
-                a.applied_on,
-                a.status,
-                a.ended_on,
-                a.memo,
-                a.created_at,
-                a.updated_at
-            FROM applications AS a
-            INNER JOIN companies AS c
-                ON a.company_id = c.id
-            WHERE a.company_id = ?
-                AND c.user_id = ?
-            ORDER BY
-                a.applied_on DESC,
-                a.created_at DESC,
-                a.id DESC
-        `).bind(companyId, uid).all();
-
-        return c.json({
-            data: result.results
-        }, 200);
-
-    } catch (error) {
-
-        console.error("応募情報取得エラー", error);
-
-        return c.json({
-            message: "応募情報の取得に失敗しました"
-        }, 500);
-
-    }
-
-});
-
-
-
-companies.post("/:id/applications", authMiddleware, async (c) => {
-
-    const uid = c.get("uid");
-    const companyId = c.req.param("id");
-    const db = c.env.devpath_db;
-
-    // リクエストデータの取得
-    let body: unknown;
-
-    try {
-        body = await c.req.json();
-    } catch {
-        return c.json({
-            message: "JSON形式が不正です"
-        }, 400);
-    }
-
-    // バリデーション
-    const validation = validateApplication(body);
-
-    if (!validation.success) {
-        return c.json({
-            message: validation.message
-        }, 400);
-    }
-
-    const data = validation.data;
-
-    const applicationId = crypto.randomUUID();
-    const now = new Date().toISOString();
-
-    try {
-
-        // 企業の存在と所有者を確認しながら応募を登録
-        const result = await db.prepare(`
-            INSERT INTO applications (
-                id,
-                company_id,
-                application_label,
-                application_type,
-                position_name,
-                applied_on,
-                status,
-                memo,
-                created_at,
-                updated_at
-            )
-            SELECT
-                ?,
-                id,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?,
-                ?
-            FROM companies
-            WHERE id = ?
-                AND user_id = ?
-        `).bind(
-            applicationId,
-            data.applicationLabel,
-            data.applicationType,
-            data.positionName,
-            data.appliedOn,
-            "in_progress",
-            data.memo,
-            now,
-            now,
-            companyId,
-            uid
-        ).run();
-
-        // 登録されたデータが0件の場合
-        if (result.meta.changes === 0) {
-            return c.json({
-                message: "企業が見つかりません"
-            }, 404);
-        }
-
-        return c.json({
-            message: "応募情報を登録しました",
-            data: {
-                id: applicationId,
-                companyId: companyId
-            }
-        }, 201);
-
-    } catch (error) {
-
-        console.error("応募情報登録エラー", error);
-
-        return c.json({
-            message: "応募情報の登録に失敗しました"
-        }, 500);
-
-    }
-
-});
-
-
-export default companies;
+import { Hono } from 'hono'
+import type { Env } from '../types'
+import { all, bad, body, characters, choice, insert, now, ok, one, read, rooms, stamp, statement, text, update, days, today, type Row } from '../lib/http'
+import { applicationFields } from './applications'
+const app=new Hono<Env>()
+export const ownCompany=(db:D1Database,uid:string,id:string)=>one(db,'SELECT * FROM companies WHERE id=? AND user_id=?',id,uid)
+function fields(b:Row,old:Row={}){
+  const get=(k:string)=>read(b,old,k)
+  const url=text(get('website_url'),2048)
+  if(url){try{const u=new URL(url);if(!['http:','https:'].includes(u.protocol))bad('URLはhttp/httpsのみです')}catch{bad('URLを確認してください')}}
+  return {name:text(get('name'),200,true),character_id:choice(get('character_id'),characters),room_code:choice(get('room_code'),rooms,true),website_url:url,industry:text(get('industry'),100),job_type:text(get('job_type'),100),memo:text(get('memo'),2000)}
+}
+export function summary(a:Row){return {...a,elapsed_days:days(a.applied_on,a.ended_on??today())}}
+const latest=(db:D1Database,id:string)=>statement(db,'SELECT * FROM applications WHERE company_id=? ORDER BY applied_on DESC,created_at DESC,id DESC LIMIT 1',id).first<Row>()
+app.get('/',async c=>{
+  const db=c.env.devpath_db,uid=c.get('uid')
+  const page=Number(c.req.query('page')??1),limit=Number(c.req.query('limit')??20)
+  if(!Number.isSafeInteger(page)||page<1||page>1000000||!Number.isInteger(limit)||limit<1||limit>100)bad('ページ指定が不正です')
+  const search=text(c.req.query('search'),200)??'',room=c.req.query('room')
+  const filters=['user_id=?','instr(lower(name),lower(?))>0'],args:unknown[]=[uid,search]
+  if(room==='unassigned')filters.push('room_code IS NULL')
+  else if(room){filters.push('room_code=?');args.push(choice(room,rooms))}
+  const where=filters.join(' AND ')
+  const count=await one(db,'SELECT count(*) AS total FROM companies WHERE '+where,...args)
+  const rows=await all(db,'SELECT * FROM companies WHERE '+where+' ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?',...args,limit,(page-1)*limit)
+  const items=await Promise.all(rows.map(async r=>{const a=await latest(db,r.id);return {...r,latest_application:a?summary(a):null}}))
+  return ok(c,{items,page,limit,total:count.total})
+})
+app.post('/',async c=>{
+  const db=c.env.devpath_db,b=await body(c),company={...stamp(),user_id:c.get('uid'),...fields(b)}
+  const ops=[insert(db,'companies',company)]
+  if(b.initialApplication!==undefined&&b.initialApplication!==null){
+    if(typeof b.initialApplication!=='object'||Array.isArray(b.initialApplication))bad('初回応募を確認してください')
+    ops.push(insert(db,'applications',{...stamp(),company_id:company.id,...applicationFields(b.initialApplication)}))
+  }
+  await db.batch(ops);return ok(c,company,201)
+})
+app.get('/:id',async c=>{
+  const db=c.env.devpath_db,r=await ownCompany(db,c.get('uid'),c.req.param('id')),a=await latest(db,r.id)
+  return ok(c,{...r,latest_application:a?summary(a):null})
+})
+app.patch('/:id',async c=>{
+  const db=c.env.devpath_db,r=await ownCompany(db,c.get('uid'),c.req.param('id'))
+  await update(db,'companies',{...fields(await body(c),r),updated_at:now()},'id=? AND user_id=?',r.id,c.get('uid')).run()
+  return ok(c,await ownCompany(db,c.get('uid'),r.id))
+})
+app.delete('/:id',async c=>{
+  const db=c.env.devpath_db,r=await ownCompany(db,c.get('uid'),c.req.param('id'))
+  await statement(db,'DELETE FROM companies WHERE id=? AND user_id=?',r.id,c.get('uid')).run();return c.body(null,204)
+})
+app.get('/:id/applications',async c=>{
+  const db=c.env.devpath_db,r=await ownCompany(db,c.get('uid'),c.req.param('id'))
+  return ok(c,(await all(db,'SELECT * FROM applications WHERE company_id=? ORDER BY applied_on DESC,created_at DESC,id DESC',r.id)).map(summary))
+})
+app.post('/:id/applications',async c=>{
+  const db=c.env.devpath_db,r=await ownCompany(db,c.get('uid'),c.req.param('id'))
+  const a={...stamp(),company_id:r.id,...applicationFields(await body(c))}
+  await insert(db,'applications',a).run();return ok(c,summary(a),201)
+})
+export default app

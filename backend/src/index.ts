@@ -1,15 +1,25 @@
 import { Hono } from 'hono'
-import users from "./routes/users";
-import dashboard from "./routes/dashboard"
-import schedules from "./routes/schedules";
-import companies from "./routes/companies";
-import applications from "./routes/applications";
-
-const app = new Hono();
-
-app.route("/api/v1/users",users);
-app.route("/api/v1/dashboard",dashboard)
-app.route("/api/v1/schedules", schedules);
-app.route("/api/v1/companies", companies);
-app.route("/api/v1/applications", applications);
-export default app
+import type { Env, Bindings } from './types'
+import { ApiError } from './lib/http'
+import { auth } from './middleware/auth'
+import companies from './routes/companies'
+import applications,{steps} from './routes/applications'
+import schedules from './routes/schedules'
+import {users,settings} from './routes/users'
+import {retryDeletions} from './services/deletion'
+const app=new Hono<Env>({strict:false})
+app.onError((e,c)=>{
+  if(e instanceof ApiError)return c.json({error:{code:e.code,message:e.message}},e.status)
+  if(/UNIQUE constraint|FOREIGN KEY constraint|CHECK constraint|Invalid application|Invalid company owner/.test(e.message))return c.json({error:{code:'CONFLICT',message:'データの整合性を確認してください'}},409)
+  return c.json({error:{code:'INTERNAL_ERROR',message:'処理に失敗しました'}},500)
+})
+app.use('/api/v1/*',async(c,next)=>{await next();c.header('Cache-Control','no-store')})
+app.use('/api/v1/*',auth)
+app.route('/api/v1/users',users)
+app.route('/api/v1/settings',settings)
+app.route('/api/v1/companies',companies)
+app.route('/api/v1/applications',applications)
+app.route('/api/v1/steps',steps)
+app.route('/api/v1/schedules',schedules)
+app.notFound(c=>c.json({error:{code:'NOT_FOUND',message:'対象が見つかりません'}},404))
+export default {fetch:app.fetch,scheduled(_event:ScheduledController,env:Bindings,ctx:ExecutionContext){ctx.waitUntil(retryDeletions(env))}}
