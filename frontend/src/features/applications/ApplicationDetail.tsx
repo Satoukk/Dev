@@ -1,0 +1,143 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Card, DeleteButton, Header, Loading, Overlay } from '../../components/ui'
+import { useResource } from '../../hooks/useResource'
+import { api } from '../../lib/api'
+import { applicationTypes, statuses } from '../../lib/constants'
+import type { Application, Company, Settings, Step } from '../../types/domain'
+import { ApplicationForm } from './ApplicationForm'
+import { SelectionStepList } from './SelectionStepList'
+import { StepEditor } from './StepEditor'
+import styles from './applications.module.css'
+
+function ApplicationInformation({ application, companyName }: {
+  application: Application
+  companyName?: string
+}) {
+  return (
+    <>
+      <p>{companyName}</p>
+      <h2>{application.applicationLabel}</h2>
+      <span className={styles.tag}>{statuses[application.status]}</span>{' '}
+      <strong>{application.elapsedDays}日</strong>
+      <dl>
+        <dt>応募日</dt><dd>{application.appliedOn}</dd>
+        <dt>終了日</dt><dd>{application.endedOn ?? '―'}</dd>
+        <dt>区分</dt><dd>{applicationTypes[application.applicationType]}</dd>
+        <dt>職種</dt><dd>{application.positionName ?? '―'}</dd>
+        <dt>メモ</dt><dd>{application.memo ?? '―'}</dd>
+      </dl>
+    </>
+  )
+}
+
+export function ApplicationDetail() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const resource = useResource<Application>('/applications/' + id)
+  const steps = useResource<Step[]>('/applications/' + id + '/steps')
+  const company = useResource<Company>(resource.data ? '/companies/' + resource.data.companyId : null)
+  const settings = useResource<Settings>('/settings')
+  const [editing, setEditing] = useState(false)
+  const [selectedStep, setSelectedStep] = useState<Step | 'new' | null>(null)
+  const [effect, setEffect] = useState('')
+
+  if (!resource.data) return <Loading error={resource.error} retry={resource.refresh} />
+  const application = resource.data
+
+  function fireEvent(message: string, correction: unknown) {
+    if (settings.data?.eventsEnabled && !correction) setEffect(message)
+  }
+
+  async function saveApplication(data: Record<string, unknown>) {
+    const saved = await api<Application>('/applications/' + id, 'PATCH', data)
+    setEditing(false)
+    resource.refresh()
+    if (saved.status !== application.status && application.status === 'in_progress' && saved.status !== 'in_progress') {
+      fireEvent(saved.status === 'offered' ? '内定おめでとう！' : '今日もおつかれさま。', data.correction)
+    }
+  }
+
+  async function saveStep(data: Record<string, unknown>) {
+    if (!selectedStep) return
+    const previous = selectedStep === 'new' ? 'pending' : selectedStep.result
+    if (data.result === 'failed' && previous !== 'failed' && ['offered', 'withdrawn'].includes(application.status)) {
+      if (!confirm('内定・辞退済みの応募を不合格に変更しますか？')) return
+      data.confirmRejection = true
+    }
+    await api(
+      selectedStep === 'new' ? '/applications/' + id + '/steps' : '/steps/' + selectedStep.id,
+      selectedStep === 'new' ? 'POST' : 'PATCH',
+      data,
+    )
+    setSelectedStep(null)
+    steps.refresh()
+    resource.refresh()
+    if (previous === 'pending' && data.result !== 'pending') {
+      fireEvent(data.result === 'passed' ? '通過おめでとう！' : 'よくがんばったね。', data.correction)
+    }
+  }
+
+  async function deleteStep() {
+    if (!selectedStep || selectedStep === 'new') return
+    await api('/steps/' + selectedStep.id, 'DELETE')
+    setSelectedStep(null)
+    steps.refresh()
+  }
+
+  async function deleteApplication() {
+    await api('/applications/' + id, 'DELETE')
+    navigate('/companies/' + application.companyId)
+  }
+
+  return (
+    <>
+      <Header
+        title="応募詳細"
+        back={'/companies/' + application.companyId}
+        action={<button onClick={() => setEditing(!editing)}>{editing ? '閉じる' : '編集 ✎'}</button>}
+      />
+      <Card>
+        <ApplicationInformation application={application} companyName={company.data?.name} />
+        {editing && <ApplicationForm application={application} onSave={saveApplication} />}
+      </Card>
+      <SelectionStepList
+        steps={steps.data}
+        error={steps.error}
+        retry={steps.refresh}
+        onAdd={() => setSelectedStep('new')}
+        onEdit={setSelectedStep}
+      />
+      {selectedStep && (
+        <Card>
+          <div className={styles.heading}>
+            <h2>{selectedStep === 'new' ? '選考登録' : '選考編集'}</h2>
+            <button onClick={() => setSelectedStep(null)}>閉じる</button>
+          </div>
+          <StepEditor
+            key={selectedStep === 'new' ? 'new' : selectedStep.id}
+            step={selectedStep === 'new' ? undefined : selectedStep}
+            onSave={saveStep}
+          />
+          {selectedStep !== 'new' && (
+            <DeleteButton message="選考記録を削除しますか？ 応募状態は変更されません。" action={deleteStep}>
+              選考を削除
+            </DeleteButton>
+          )}
+        </Card>
+      )}
+      <DeleteButton message="この応募と選考記録を削除しますか？ 予定は残ります。" action={deleteApplication}>
+        応募を削除
+      </DeleteButton>
+      <p><Link to={'/companies/' + application.companyId}>企業詳細へ</Link></p>
+      {effect && (
+        <Overlay
+          message={effect}
+          character={company.data?.characterId ?? 'chick'}
+          animate={settings.data?.animationsEnabled === true}
+          onClose={() => setEffect('')}
+        />
+      )}
+    </>
+  )
+}
