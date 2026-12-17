@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Character, Field, Form, Select, optional, value } from '../../components/ui'
+import { Character, Field, Form, Select } from '../../components/ui'
+import { optional, value } from '../../lib/formData'
 import { applicationTypes, characters, rooms, today } from '../../lib/constants'
 import type { Company } from '../../types/domain'
 import styles from './companies.module.css'

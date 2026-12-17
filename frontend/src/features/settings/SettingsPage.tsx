@@ -5,7 +5,8 @@ import {auth} from '../../lib/firebase'
 import {api} from '../../lib/api'
 import {useResource} from '../../hooks/useResource'
 import type {Settings,Profile} from '../../types/domain'
-import {Card,Field,Form,Header,Loading,value,optional} from '../../components/ui'
+import { Card, Field, Form, Header, Loading } from '../../components/ui'
+import { value, optional } from '../../lib/formData'
 export function SettingsPage(){
   const p=useResource<Profile>('/users/me'),s=useResource<Settings>('/settings'),navigate=useNavigate(),[notice,setNotice]=useState(''),[deleting,setDeleting]=useState(false)
   if(!p.data||!s.data)return <Loading error={p.error??s.error} retry={()=>{p.refresh();s.refresh()}}/>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { DeleteButton, Field, Form, Header, Loading, Select, optional, value } from '../../components/ui'
+import { DeleteButton, Field, Form, Header, Loading, Select } from '../../components/ui'
+import { optional, value } from '../../lib/formData'
 import { useLoad, useResource } from '../../hooks/useResource'
 import { allCompanies } from '../../lib/api'
 import { events } from '../../lib/constants'

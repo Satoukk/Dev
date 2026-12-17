@@ -1,4 +1,5 @@
-import { Field, Form, Select, optional, value } from '../../components/ui'
+import { Field, Form, Select } from '../../components/ui'
+import { optional, value } from '../../lib/formData'
 import { results } from '../../lib/constants'
 import type { Step } from '../../types/domain'
 
