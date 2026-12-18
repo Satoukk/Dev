@@ -1,0 +1,75 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.actions button {
+  flex: 1 1 96px;
+  padding: 10px 8px;
+  border-radius: 14px;
+  font-weight: 700;
+  font-size: .86rem;
+}
+
+.passButton {
+  background: #eff6e9;
+  border-color: #93b781;
+  color: #306139;
+}
+
+.offerButton {
+  background: #b24165;
+  border-color: #b24165;
+  color: #fff;
+}
+
+.rejectButton {
+  background: #fff;
+  border-color: #bb989f;
+  color: #74444f;
+}
+
+.confirmation {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #e9c7d4;
+  border-radius: 12px;
+  background: #fff8fb;
+  overflow-wrap: anywhere;
+}
+
+.confirmation h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+
+.confirmation p {
+  margin: 6px 0;
+}
+
+.confirmation form {
+  margin-top: 16px;
+}
+
+.saved {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #ebf5e7;
+  color: #306139;
+  overflow-wrap: anywhere;
+}
+
+.target {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+}
+
+.target small {
+  color: #735c68;
+}

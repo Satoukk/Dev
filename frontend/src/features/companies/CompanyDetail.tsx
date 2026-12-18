@@ -5,6 +5,11 @@ import { useResource } from '../../hooks/useResource'
 import { api } from '../../lib/api'
 import { rooms, statuses } from '../../lib/constants'
 import type { Application, Company, Settings } from '../../types/domain'
+import { CompanyResultCard } from './CompanyResultCard'
+import { ResultNotice } from '../applications/ResultActions'
+import { resultEventMessage, resultSavedMessage } from '../applications/resultRules'
+import type { ResultChange } from '../applications/resultRules'
+import { saveQuickResult } from '../applications/resultApi'
 import styles from './companies.module.css'
 
 function CompanyInformation({ company }: { company: Company }) {
@@ -29,19 +34,6 @@ function CompanyInformation({ company }: { company: Company }) {
         </dd>
         <dt>メモ</dt><dd>{company.memo ?? '―'}</dd>
       </dl>
-    </Card>
-  )
-}
-
-function LatestApplication({ application }: { application?: Application | null }) {
-  return (
-    <Card>
-      <h2>最新の応募</h2>
-      {application ? (
-        <Link to={'/applications/' + application.id}>
-          {application.applicationLabel} · {statuses[application.status]} · {application.elapsedDays}日 ›
-        </Link>
-      ) : <Empty>応募前</Empty>}
     </Card>
   )
 }
@@ -77,7 +69,25 @@ export function CompanyDetail() {
   const company = useResource<Company>('/companies/' + id)
   const applications = useResource<Application[]>('/companies/' + id + '/applications')
   const settings = useResource<Settings>('/settings')
-  const [effect, setEffect] = useState<'eat' | 'fly' | null>(null)
+  const [effect, setEffect] = useState<{ kind: 'eat' | 'fly' | 'result'; message: string } | null>(null)
+  const [selectedApplicationId, setSelectedApplicationId] = useState('')
+  const [resultSaving, setResultSaving] = useState(false)
+  const [resultMessage, setResultMessage] = useState('')
+
+  async function saveResult(application: Application, change: ResultChange) {
+    setResultSaving(true)
+    setResultMessage('')
+    try {
+      const saved = await saveQuickResult(application, change)
+      setResultMessage(resultSavedMessage(application, saved))
+      company.refresh()
+      applications.refresh()
+      const message = resultEventMessage(application, change, saved)
+      if (settings.data?.eventsEnabled && message) setEffect({ kind: 'result', message })
+    } finally {
+      setResultSaving(false)
+    }
+  }
 
   async function handleDelete() {
     await api('/companies/' + id, 'DELETE')
@@ -92,25 +102,34 @@ export function CompanyDetail() {
         <Link to={'/companies/' + id + '/edit'}>編集 ✎</Link>
       } />
       <CompanyInformation company={company.data} />
-      <LatestApplication application={company.data.latestApplication} />
+      <ResultNotice message={resultMessage} />
+      <CompanyResultCard
+        companyId={company.data.id}
+        applications={applications}
+        selectedId={selectedApplicationId}
+        onSelect={setSelectedApplicationId}
+        saving={resultSaving}
+        onSave={saveResult}
+      />
       <ApplicationHistory companyId={id} applications={applications} />
       <Card>
         <h2>ひとやすみ</h2>
         <p>データを消さずに、気分転換。</p>
-        <button onClick={() => setEffect('eat')}>食べる</button>{' '}
-        <button onClick={() => setEffect('fly')}>飛ばす</button>
+        <button onClick={() => setEffect({ kind: 'eat', message: 'ひとくち、リフレッシュ！' })}>食べる</button>{' '}
+        <button onClick={() => setEffect({ kind: 'fly', message: '気持ちを軽く、飛んでいけ！' })}>飛ばす</button>
       </Card>
       <DeleteButton
         message="この企業と関連する応募・選考・予定をすべて削除しますか？"
         action={handleDelete}
+        disabled={resultSaving}
       >
         企業を削除
       </DeleteButton>
       {effect && (
         <Overlay
-          message={effect === 'eat' ? 'ひとくち、リフレッシュ！' : '気持ちを軽く、飛んでいけ！'}
+          message={effect.message}
           character={company.data.characterId}
-          kind={effect}
+          kind={effect.kind}
           animate={settings.data?.animationsEnabled === true}
           onClose={() => setEffect(null)}
         />

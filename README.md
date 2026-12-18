@@ -60,7 +60,7 @@ http://localhost:8787 で同一Originの画面とAPIを起動。フロントを�
 
 ```sh
 npx --yes prettier@3.6.2 --write frontend/src backend/src
-node --test tests/*.test.mjs
+node --experimental-transform-types --test tests/*.test.mjs
 npm --prefix frontend run build
 npm --prefix frontend run lint
 ```
@@ -73,3 +73,11 @@ GitHub Actions に回帰テスト・フロントのビルド/Lint・バックエ
 - 複数応募の企業は応募日・作成日時・IDの降順で決まる最新応募の状態を使用する。
 - GET /api/v1/companies に任意の status クエリを追加（in_progress / offered、空または省略で全件）。既存の search / room / page / limit も利用できる。
 - 応募の状態を更新後、一覧に戻ると最新のデータを取得する。DBマイグレーションの追加は不要。
+
+### 選考結果の登録（Issue #2）
+
+- 企業詳細の「応募状態」または応募詳細から「通過にする」「内定にする」「不採用にする」を選び、対象と変更内容を確認して保存する。
+- 複数応募の場合は企業詳細の対象応募を選択（初期値は最新応募）。企業一覧は引き続き最新応募の状態を表示する。
+- 通過は既存の結果待ちの選考ステップ、または選考名を入力した新規ステップを対象にする。結果判明日は初期値が今日で変更できる。PATCH /api/v1/steps/:id または POST /api/v1/applications/:id/steps に result: passed を送信する。応募全体の状態・終了日は変更しない。
+- 内定・不採用は既存の PATCH /api/v1/applications/:id に status: offered / rejected を送信し、終了日は既存ルールで保存日（日本時間）に設定する。おへやや選考履歴は変更しない。
+- 記録の訂正時は演出を行わない。登録済みの内定・不採用ボタンは無効化し、その他の状態変更は既存の編集フォームを使う。

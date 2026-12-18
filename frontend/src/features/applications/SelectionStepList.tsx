@@ -7,11 +7,12 @@ interface SelectionStepListProps {
   steps?: Step[]
   error?: string
   retry: () => void
+  disabled?: boolean
   onAdd: () => void
   onEdit: (step: Step) => void
 }
 
-function StepRow({ step, onEdit }: { step: Step; onEdit: () => void }) {
+function StepRow({ step, onEdit, disabled }: { step: Step; onEdit: () => void; disabled: boolean }) {
   const symbol = step.result === 'passed' ? '✓' : step.result === 'failed' ? '×' : '○'
   return (
     <div className={styles.step}>
@@ -24,21 +25,21 @@ function StepRow({ step, onEdit }: { step: Step; onEdit: () => void }) {
         {step.answersText && <p>回答：{step.answersText}</p>}
         {step.memo && <p>メモ：{step.memo}</p>}
       </div>
-      <button onClick={onEdit}>編集</button>
+      <button disabled={disabled} onClick={onEdit}>編集</button>
     </div>
   )
 }
 
-export function SelectionStepList({ steps, error, retry, onAdd, onEdit }: SelectionStepListProps) {
+export function SelectionStepList({ steps, error, retry, onAdd, onEdit, disabled = false }: SelectionStepListProps) {
   return (
     <Card>
       <div className={styles.heading}>
         <h2>選考ステップ</h2>
-        <button onClick={onAdd}>＋ 追加</button>
+        <button disabled={disabled} onClick={onAdd}>＋ 追加</button>
       </div>
       {steps ? (
         steps.length ? steps.map(step => (
-          <StepRow key={step.id} step={step} onEdit={() => onEdit(step)} />
+          <StepRow key={step.id} step={step} disabled={disabled} onEdit={() => onEdit(step)} />
         )) : <Empty>選考ステップを追加してください。</Empty>
       ) : <Loading error={error} retry={retry} />}
     </Card>

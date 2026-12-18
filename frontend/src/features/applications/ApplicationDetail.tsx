@@ -6,6 +6,10 @@ import { api } from '../../lib/api'
 import { applicationTypes, statuses } from '../../lib/constants'
 import type { Application, Company, Settings, Step } from '../../types/domain'
 import { ApplicationForm } from './ApplicationForm'
+import { ResultActions, ResultNotice } from './ResultActions'
+import { applicationEventMessage, applicationSavedMessage, resultEventMessage, resultSavedMessage } from './resultRules'
+import type { ResultChange } from './resultRules'
+import { saveQuickResult } from './resultApi'
 import { SelectionStepList } from './SelectionStepList'
 import { StepEditor } from './StepEditor'
 import styles from './applications.module.css'
@@ -41,6 +45,8 @@ export function ApplicationDetail() {
   const [editing, setEditing] = useState(false)
   const [selectedStep, setSelectedStep] = useState<Step | 'new' | null>(null)
   const [effect, setEffect] = useState('')
+  const [resultMessage, setResultMessage] = useState('')
+  const [resultSaving, setResultSaving] = useState(false)
 
   if (!resource.data) return <Loading error={resource.error} retry={resource.refresh} />
   const application = resource.data
@@ -50,11 +56,29 @@ export function ApplicationDetail() {
   }
 
   async function saveApplication(data: Record<string, unknown>) {
+    setResultMessage('')
     const saved = await api<Application>('/applications/' + id, 'PATCH', data)
     setEditing(false)
     resource.refresh()
-    if (saved.status !== application.status && application.status === 'in_progress' && saved.status !== 'in_progress') {
-      fireEvent(saved.status === 'offered' ? '内定おめでとう！' : '今日もおつかれさま。', data.correction)
+    if (saved.status !== application.status && (saved.status === 'offered' || saved.status === 'rejected')) {
+      setResultMessage(applicationSavedMessage(saved))
+    }
+    const message = applicationEventMessage(application.status, saved.status, data.correction)
+    if (message) fireEvent(message, data.correction)
+  }
+
+  async function saveResult(change: ResultChange) {
+    setResultSaving(true)
+    setResultMessage('')
+    try {
+      const saved = await saveQuickResult(application, change)
+      setResultMessage(resultSavedMessage(application, saved))
+      resource.refresh()
+      if (saved.kind === 'step') steps.refresh()
+      const message = resultEventMessage(application, change, saved)
+      if (message) fireEvent(message, change.correction)
+    } finally {
+      setResultSaving(false)
     }
   }
 
@@ -62,9 +86,10 @@ export function ApplicationDetail() {
     if (!selectedStep) return
     const previous = selectedStep === 'new' ? 'pending' : selectedStep.result
     if (data.result === 'failed' && previous !== 'failed' && ['offered', 'withdrawn'].includes(application.status)) {
-      if (!confirm('内定・辞退済みの応募を不合格に変更しますか？')) return
+      if (!confirm('内定・辞退済みの応募を不採用に変更しますか？')) return
       data.confirmRejection = true
     }
+    setResultMessage('')
     await api(
       selectedStep === 'new' ? '/applications/' + id + '/steps' : '/steps/' + selectedStep.id,
       selectedStep === 'new' ? 'POST' : 'PATCH',
@@ -95,16 +120,22 @@ export function ApplicationDetail() {
       <Header
         title="応募詳細"
         back={'/companies/' + application.companyId}
-        action={<button onClick={() => setEditing(!editing)}>{editing ? '閉じる' : '編集 ✎'}</button>}
+        action={<button disabled={resultSaving} onClick={() => setEditing(!editing)}>{editing ? '閉じる' : '編集 ✎'}</button>}
       />
+      <ResultNotice message={resultMessage} />
       <Card>
         <ApplicationInformation application={application} companyName={company.data?.name} />
-        {editing && <ApplicationForm application={application} onSave={saveApplication} />}
+        {editing ? (
+          <ApplicationForm application={application} onSave={saveApplication} />
+        ) : !selectedStep && (
+          <ResultActions key={application.id} application={application} onSave={saveResult} />
+        )}
       </Card>
       <SelectionStepList
         steps={steps.data}
         error={steps.error}
         retry={steps.refresh}
+        disabled={resultSaving}
         onAdd={() => setSelectedStep('new')}
         onEdit={setSelectedStep}
       />
@@ -126,7 +157,7 @@ export function ApplicationDetail() {
           )}
         </Card>
       )}
-      <DeleteButton message="この応募と選考記録を削除しますか？ 予定は残ります。" action={deleteApplication}>
+      <DeleteButton message="この応募と選考記録を削除しますか？ 予定は残ります。" action={deleteApplication} disabled={resultSaving}>
         応募を削除
       </DeleteButton>
       <p><Link to={'/companies/' + application.companyId}>企業詳細へ</Link></p>
