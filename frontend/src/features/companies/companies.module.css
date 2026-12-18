@@ -102,3 +102,10 @@
 .hero h2 {
   margin:0 0 6px
 }
+
+.categoryField {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
