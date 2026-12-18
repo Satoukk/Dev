@@ -45,3 +45,24 @@ http://localhost:8787 で同一Originの画面とAPIを起動。フロントを�
 ## 検証状況
 
 コード実装段階。依存関係の取得、ビルド、ブラウザ・Firebase・D1の結合試験は未実施。設計書T01〜T20を実行してから公開する。仮キャラID/素材、部屋の配置、訂正チェック、未来応募日の拒否、退会Cronは保留事項に対する暫定実装。カレンダーは独自月表示。画面はデザイン資料を参考にしたもので完全一致ではない。
+
+## コードの読み方（Issue #4）
+
+画面単位のファイルと入力フォームを分け、イベント処理には handleSave / saveStep などの名前を付ける。
+
+- フロント: features/<機能名>/ に一覧・詳細・フォームを置く。共通UIは components/、フォーム値の取り出しは lib/formData.ts、データ取得は hooks/useResource.ts。
+- バック: routes/ は HTTP の受付、validators/ は入力検証、repositories/ は所有者付きDB検索、services/ は業務ルール、lib/ は共通処理。
+- APIパス、認可、DBスキーマ、画面遷移は従来仕様を維持する方針。機能・デザイン変更は別Issueで対応する。
+
+### 開発時の整形と確認
+
+ルートから実行する（Node.js 24推奨）。
+
+```sh
+npx --yes prettier@3.6.2 --write frontend/src backend/src
+node --test tests/refactor.test.mjs
+npm --prefix frontend run build
+npm --prefix frontend run lint
+```
+
+GitHub Actions に回帰テスト・フロントのビルド/Lint・バックエンド型チェックを追加。Firebase/D1の実際の認証・CRUDは、設計書の受入テストとローカル環境で別途確認すること。

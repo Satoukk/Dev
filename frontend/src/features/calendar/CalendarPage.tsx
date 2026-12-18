@@ -1,21 +1,130 @@
-import {useState} from 'react'
-import {api,allCompanies} from '../../lib/api'
-import {useResource,useLoad} from '../../hooks/useResource'
-import {events,today,shiftDate} from '../../lib/constants'
-import type {Application,Schedule} from '../../types/domain'
-import {Card,DeleteButton,Empty,Field,Form,Header,Loading,Select,optional,value} from '../../components/ui'
+import { useState } from 'react'
+import { Card, Empty, Header, Loading } from '../../components/ui'
+import { useResource } from '../../hooks/useResource'
+import { api } from '../../lib/api'
+import { events, shiftDate, today } from '../../lib/constants'
+import type { Schedule } from '../../types/domain'
+import { monthStart, moveMonth } from './calendarDates'
+import { ScheduleEditor } from './ScheduleEditor'
 import styles from './calendar.module.css'
-function monthStart(date:string){return date.slice(0,7)+'-01'}
-function moveMonth(date:string,n:number){const d=new Date(date+'T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+n);return d.toISOString().slice(0,10)}
-function ScheduleEditor({schedule:s,day,onSave,onClose,onDelete}:{schedule?:Schedule;day:string;onSave:(data:unknown)=>Promise<void>;onClose:()=>void;onDelete:()=>Promise<void>}){
-  const companies=useLoad(allCompanies),[company,setCompany]=useState(s?.companyId??''),[application,setApplication]=useState(s?.applicationId??'')
-  const apps=useResource<Application[]>(company?'/companies/'+company+'/applications':null)
-  return <div className={styles.backdrop}><section className={styles.modal} role="dialog" aria-modal="true" aria-label={s?'予定編集':'予定登録'}><Header title={s?'予定編集':'予定登録'} action={<button onClick={onClose}>閉じる</button>}/>{!companies.data?<Loading error={companies.error} retry={companies.refresh}/>:<Form label={s?'保存する':'登録する'} onSave={async f=>onSave({title:value(f,'title'),eventType:value(f,'eventType'),scheduledOn:value(f,'scheduledOn'),startTime:optional(f,'startTime'),endTime:optional(f,'endTime'),memo:optional(f,'memo'),companyId:company||null,applicationId:application||null})}><Field label="タイトル *"><input name="title" required maxLength={200} defaultValue={s?.title}/></Field><Field label="予定区分"><Select name="eventType" options={events} defaultValue={s?.eventType??'interview'}/></Field><Field label="日付 *"><input type="date" name="scheduledOn" required defaultValue={s?.scheduledOn??day}/></Field><div className={styles.times}><Field label="開始時刻"><input name="startTime" type="time" defaultValue={s?.startTime??''}/></Field><Field label="終了時刻"><input name="endTime" type="time" defaultValue={s?.endTime??''}/></Field></div><Field label="企業"><Select name="companyId" empty="関連なし" value={company} onChange={v=>{setCompany(v);setApplication('')}} options={Object.fromEntries(companies.data.map(c=>[c.id,c.name]))}/></Field>{company&&(!apps.data?<Loading error={apps.error} retry={apps.refresh}/>:<Field label="応募"><Select name="applicationId" empty="関連なし" value={application} onChange={setApplication} options={Object.fromEntries(apps.data.map(a=>[a.id,a.applicationLabel]))}/></Field>)}<Field label="メモ"><textarea name="memo" maxLength={2000} defaultValue={s?.memo??''}/></Field></Form>}{s&&<DeleteButton action={onDelete} message="この予定を削除しますか？">予定を削除</DeleteButton>}</section></div>
+
+const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
+
+function MonthGrid({ month, day, end, schedules, onDayChange, onMonthChange }: {
+  month: string
+  day: string
+  end: string
+  schedules?: Schedule[]
+  onDayChange: (date: string) => void
+  onMonthChange: (offset: number) => void
+}) {
+  const offset = new Date(month + 'T00:00:00Z').getUTCDay()
+  const count = Number(end.slice(-2))
+
+  return (
+    <Card>
+      <div className={styles.header}>
+        <button onClick={() => onMonthChange(-1)} aria-label="前月">‹</button>
+        <h2>{month.slice(0, 4)}年 {Number(month.slice(5, 7))}月</h2>
+        <button onClick={() => onMonthChange(1)} aria-label="翌月">›</button>
+      </div>
+      <div className={styles.grid}>
+        {WEEKDAYS.map(weekday => <span key={weekday}>{weekday}</span>)}
+        {Array.from({ length: offset }, (_, index) => <span key={'empty' + index} />)}
+        {Array.from({ length: count }, (_, index) => {
+          const date = shiftDate(month, index)
+          const eventCount = schedules?.filter(schedule => schedule.scheduledOn === date).length ?? 0
+          return (
+            <button
+              key={date}
+              className={date === day ? styles.active : ''}
+              aria-label={date + ' ' + eventCount + '件'}
+              aria-pressed={date === day}
+              onClick={() => onDayChange(date)}
+            >
+              {index + 1}<small>{eventCount ? '●' : ''}</small>
+            </button>
+          )
+        })}
+      </div>
+    </Card>
+  )
 }
-export function CalendarPage(){
-  const [day,setDay]=useState(today()),[month,setMonth]=useState(monthStart(today())),[editor,setEditor]=useState<Schedule|'new'|null>(null)
-  const end=shiftDate(moveMonth(month,1),-1),r=useResource<Schedule[]>('/schedules?from='+month+'&to='+end)
-  const offset=new Date(month+'T00:00:00Z').getUTCDay(),count=Number(end.slice(-2))
-  return <><Header title="カレンダー"/><Card><div className={styles.header}><button onClick={()=>{const m=moveMonth(month,-1);setMonth(m);setDay(m)}} aria-label="前月">‹</button><h2>{month.slice(0,4)}年 {Number(month.slice(5,7))}月</h2><button onClick={()=>{const m=moveMonth(month,1);setMonth(m);setDay(m)}} aria-label="翌月">›</button></div><div className={styles.grid}>{['日','月','火','水','木','金','土'].map(d=><span key={d}>{d}</span>)}{Array.from({length:offset},(_,i)=><span key={'empty'+i}/>)}{Array.from({length:count},(_,i)=>{const d=shiftDate(month,i),n=r.data?.filter(s=>s.scheduledOn===d).length??0;return <button key={d} className={d===day?styles.active:''} aria-label={d+' '+n+'件'} aria-pressed={d===day} onClick={()=>setDay(d)}>{i+1}<small>{n?'●':''}</small></button>})}</div></Card><div className={styles.header}><h2>{day} の予定</h2><button onClick={()=>setEditor('new')}>＋ 登録</button></div>{r.data?<Card>{r.data.filter(s=>s.scheduledOn===day).length?r.data.filter(s=>s.scheduledOn===day).map(s=><button key={s.id} className={styles.event} onClick={()=>setEditor(s)}><strong>{s.title}</strong><small>{events[s.eventType]} · {s.startTime??'終日'}{s.endTime?' – '+s.endTime:''}</small> ›</button>):<Empty>予定はありません。</Empty>}</Card>:<Loading error={r.error} retry={r.refresh}/>}
-  {editor&&<ScheduleEditor key={editor==='new'?'new':editor.id} schedule={editor==='new'?undefined:editor} day={day} onClose={()=>setEditor(null)} onSave={async data=>{const saved=await api<Schedule>(editor==='new'?'/schedules':'/schedules/'+editor.id,editor==='new'?'POST':'PATCH',data);setDay(saved.scheduledOn);setMonth(monthStart(saved.scheduledOn));setEditor(null);r.refresh()}} onDelete={async()=>{if(editor==='new')return;await api('/schedules/'+editor.id,'DELETE');setEditor(null);r.refresh()}}/>}</>
+
+function DayEvents({ schedules, onEdit }: { schedules: Schedule[]; onEdit: (schedule: Schedule) => void }) {
+  return (
+    <Card>
+      {schedules.length ? schedules.map(schedule => (
+        <button key={schedule.id} className={styles.event} onClick={() => onEdit(schedule)}>
+          <strong>{schedule.title}</strong>
+          <small>{events[schedule.eventType]} · {schedule.startTime ?? '終日'}{schedule.endTime ? ' – ' + schedule.endTime : ''}</small> ›
+        </button>
+      )) : <Empty>予定はありません。</Empty>}
+    </Card>
+  )
+}
+
+export function CalendarPage() {
+  const [day, setDay] = useState(today())
+  const [month, setMonth] = useState(monthStart(today()))
+  const [editor, setEditor] = useState<Schedule | 'new' | null>(null)
+  const end = shiftDate(moveMonth(month, 1), -1)
+  const schedules = useResource<Schedule[]>('/schedules?from=' + month + '&to=' + end)
+
+  function changeMonth(offset: number) {
+    const nextMonth = moveMonth(month, offset)
+    setMonth(nextMonth)
+    setDay(nextMonth)
+  }
+
+  async function saveSchedule(data: unknown) {
+    if (!editor) return
+    const saved = await api<Schedule>(
+      editor === 'new' ? '/schedules' : '/schedules/' + editor.id,
+      editor === 'new' ? 'POST' : 'PATCH',
+      data,
+    )
+    setDay(saved.scheduledOn)
+    setMonth(monthStart(saved.scheduledOn))
+    setEditor(null)
+    schedules.refresh()
+  }
+
+  async function deleteSchedule() {
+    if (!editor || editor === 'new') return
+    await api('/schedules/' + editor.id, 'DELETE')
+    setEditor(null)
+    schedules.refresh()
+  }
+
+  return (
+    <>
+      <Header title="カレンダー" />
+      <MonthGrid
+        month={month}
+        day={day}
+        end={end}
+        schedules={schedules.data}
+        onDayChange={setDay}
+        onMonthChange={changeMonth}
+      />
+      <div className={styles.header}>
+        <h2>{day} の予定</h2>
+        <button onClick={() => setEditor('new')}>＋ 登録</button>
+      </div>
+      {schedules.data ? (
+        <DayEvents schedules={schedules.data.filter(schedule => schedule.scheduledOn === day)} onEdit={setEditor} />
+      ) : <Loading error={schedules.error} retry={schedules.refresh} />}
+      {editor && (
+        <ScheduleEditor
+          key={editor === 'new' ? 'new' : editor.id}
+          schedule={editor === 'new' ? undefined : editor}
+          day={day}
+          onClose={() => setEditor(null)}
+          onSave={saveSchedule}
+          onDelete={deleteSchedule}
+        />
+      )}
+    </>
+  )
 }
