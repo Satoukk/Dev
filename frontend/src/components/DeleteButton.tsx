@@ -6,14 +6,15 @@ interface DeleteButtonProps {
   message: string
   action: () => Promise<unknown>
   children?: ReactNode
+  disabled?: boolean
 }
 
-export function DeleteButton({ message, action, children = '削除する' }: DeleteButtonProps) {
+export function DeleteButton({ message, action, children = '削除する', disabled = false }: DeleteButtonProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   async function handleDelete() {
-    if (!confirm(message)) return
+    if (disabled || busy || !confirm(message)) return
     setBusy(true)
     setError('')
     try {
@@ -27,7 +28,7 @@ export function DeleteButton({ message, action, children = '削除する' }: Del
 
   return (
     <>
-      <button type="button" className={styles.danger} disabled={busy} onClick={handleDelete}>
+      <button type="button" className={styles.danger} disabled={busy || disabled} onClick={handleDelete}>
         {busy ? '処理中…' : children}
       </button>
       {error && <p role="alert">{error}</p>}

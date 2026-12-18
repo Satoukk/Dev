@@ -60,7 +60,7 @@ http://localhost:8787 で同一Originの画面とAPIを起動。フロントを�
 
 ```sh
 npx --yes prettier@3.6.2 --write frontend/src backend/src
-node --test tests/*.test.mjs
+node --experimental-transform-types --test tests/*.test.mjs
 npm --prefix frontend run build
 npm --prefix frontend run lint
 ```
@@ -73,3 +73,10 @@ GitHub Actions に回帰テスト・フロントのビルド/Lint・バックエ
 - 複数応募の企業は応募日・作成日時・IDの降順で決まる最新応募の状態を使用する。
 - GET /api/v1/companies に任意の status クエリを追加（in_progress / offered、空または省略で全件）。既存の search / room / page / limit も利用できる。
 - 応募の状態を更新後、一覧に戻ると最新のデータを取得する。DBマイグレーションの追加は不要。
+
+### 内定登録の操作（Issue #2）
+
+- 企業詳細の「応募状態」または応募詳細の「内定にする」から対象と変更内容を確認し、保存する。
+- 複数応募の場合は企業詳細の対象応募を選択（初期値は最新応募）。企業一覧は引き続き最新応募の状態を表示する。
+- 既存の PATCH /api/v1/applications/:id に status: offered を送信し、終了日は既存ルールで保存日（日本時間）に設定する。おへや等の他項目は変更しない。
+- 記録の訂正時は演出を行わない。内定済みには再登録ボタンを表示せず、他の状態への変更は既存の編集フォームを使う。

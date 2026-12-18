@@ -5,6 +5,10 @@ import { useResource } from '../../hooks/useResource'
 import { api } from '../../lib/api'
 import { rooms, statuses } from '../../lib/constants'
 import type { Application, Company, Settings } from '../../types/domain'
+import { CompanyOfferCard } from './CompanyOfferCard'
+import { OfferNotice } from '../applications/OfferAction'
+import { isNewOffer, offerSavedMessage } from '../applications/offerRules'
+import type { OfferChange } from '../applications/offerRules'
 import styles from './companies.module.css'
 
 function CompanyInformation({ company }: { company: Company }) {
@@ -29,19 +33,6 @@ function CompanyInformation({ company }: { company: Company }) {
         </dd>
         <dt>メモ</dt><dd>{company.memo ?? '―'}</dd>
       </dl>
-    </Card>
-  )
-}
-
-function LatestApplication({ application }: { application?: Application | null }) {
-  return (
-    <Card>
-      <h2>最新の応募</h2>
-      {application ? (
-        <Link to={'/applications/' + application.id}>
-          {application.applicationLabel} · {statuses[application.status]} · {application.elapsedDays}日 ›
-        </Link>
-      ) : <Empty>応募前</Empty>}
     </Card>
   )
 }
@@ -77,7 +68,27 @@ export function CompanyDetail() {
   const company = useResource<Company>('/companies/' + id)
   const applications = useResource<Application[]>('/companies/' + id + '/applications')
   const settings = useResource<Settings>('/settings')
-  const [effect, setEffect] = useState<'eat' | 'fly' | null>(null)
+  const [effect, setEffect] = useState<'eat' | 'fly' | 'result' | null>(null)
+  const [selectedApplicationId, setSelectedApplicationId] = useState('')
+  const [offerSaving, setOfferSaving] = useState(false)
+  const [offerMessage, setOfferMessage] = useState('')
+
+  async function saveOffer(application: Application, change: OfferChange) {
+    setOfferSaving(true)
+    setOfferMessage('')
+    try {
+      const saved = await api<Application>('/applications/' + application.id, 'PATCH', change)
+      if (saved.status !== 'offered') throw new Error('内定への変更を確認できません。再読み込みしてください。')
+      setOfferMessage(offerSavedMessage(saved))
+      company.refresh()
+      applications.refresh()
+      if (settings.data?.eventsEnabled && isNewOffer(application.status, saved.status, change.correction)) {
+        setEffect('result')
+      }
+    } finally {
+      setOfferSaving(false)
+    }
+  }
 
   async function handleDelete() {
     await api('/companies/' + id, 'DELETE')
@@ -92,7 +103,15 @@ export function CompanyDetail() {
         <Link to={'/companies/' + id + '/edit'}>編集 ✎</Link>
       } />
       <CompanyInformation company={company.data} />
-      <LatestApplication application={company.data.latestApplication} />
+      <OfferNotice message={offerMessage} />
+      <CompanyOfferCard
+        companyId={company.data.id}
+        applications={applications}
+        selectedId={selectedApplicationId}
+        onSelect={setSelectedApplicationId}
+        saving={offerSaving}
+        onSave={saveOffer}
+      />
       <ApplicationHistory companyId={id} applications={applications} />
       <Card>
         <h2>ひとやすみ</h2>
@@ -103,12 +122,13 @@ export function CompanyDetail() {
       <DeleteButton
         message="この企業と関連する応募・選考・予定をすべて削除しますか？"
         action={handleDelete}
+        disabled={offerSaving}
       >
         企業を削除
       </DeleteButton>
       {effect && (
         <Overlay
-          message={effect === 'eat' ? 'ひとくち、リフレッシュ！' : '気持ちを軽く、飛んでいけ！'}
+          message={effect === 'result' ? '内定おめでとう！' : effect === 'eat' ? 'ひとくち、リフレッシュ！' : '気持ちを軽く、飛んでいけ！'}
           character={company.data.characterId}
           kind={effect}
           animate={settings.data?.animationsEnabled === true}

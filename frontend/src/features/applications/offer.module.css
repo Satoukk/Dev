@@ -1,0 +1,54 @@
+.offerButton {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  border-radius: 24px;
+  padding: 12px 18px;
+  background: #b24165;
+  border: 1px solid #b24165;
+  color: #fff;
+  font-weight: 700;
+}
+
+.confirmation {
+  margin-top: 12px;
+  padding: 14px;
+  border: 1px solid #e9c7d4;
+  border-radius: 12px;
+  background: #fff8fb;
+  overflow-wrap: anywhere;
+}
+
+.confirmation h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+
+.confirmation p {
+  margin: 6px 0;
+}
+
+.confirmation form {
+  margin-top: 16px;
+}
+
+.saved {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #ebf5e7;
+  color: #306139;
+  overflow-wrap: anywhere;
+}
+
+.target {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+}
+
+.target small {
+  color: #735c68;
+}
