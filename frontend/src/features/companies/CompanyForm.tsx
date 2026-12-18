@@ -3,6 +3,8 @@ import { Character, Field, Form, Select } from '../../components/ui'
 import { optional, value } from '../../lib/formData'
 import { applicationTypes, characters, rooms, today } from '../../lib/constants'
 import type { Company } from '../../types/domain'
+import { CompanyCategoryField } from './CompanyCategoryField'
+import { readCompanyCategory } from './companyCategories'
 import styles from './companies.module.css'
 
 interface CompanyFormProps {
@@ -45,8 +47,8 @@ export function CompanyForm({ company, onSave }: CompanyFormProps) {
       characterId,
       roomCode: optional(form, 'roomCode'),
       websiteUrl: optional(form, 'websiteUrl'),
-      industry: optional(form, 'industry'),
-      jobType: optional(form, 'jobType'),
+      industry: readCompanyCategory(form, 'industry'),
+      jobType: readCompanyCategory(form, 'jobType'),
       memo: optional(form, 'memo'),
       ...(!company && appliedOn ? {
         initialApplication: {
@@ -71,12 +73,8 @@ export function CompanyForm({ company, onSave }: CompanyFormProps) {
       <Field label="企業URL">
         <input name="websiteUrl" type="url" maxLength={2048} defaultValue={company?.websiteUrl ?? ''} />
       </Field>
-      <Field label="業界">
-        <input name="industry" maxLength={100} defaultValue={company?.industry ?? ''} />
-      </Field>
-      <Field label="職種">
-        <input name="jobType" maxLength={100} defaultValue={company?.jobType ?? ''} />
-      </Field>
+      <CompanyCategoryField name="industry" defaultValue={company?.industry} />
+      <CompanyCategoryField name="jobType" defaultValue={company?.jobType} />
       <Field label="メモ">
         <textarea name="memo" maxLength={2000} defaultValue={company?.memo ?? ''} />
       </Field>
