@@ -8,6 +8,7 @@ import { now } from '../lib/dates'
 import { rooms } from '../lib/constants'
 import { choice, text } from '../lib/validation'
 import { ownCompany } from '../repositories/ownership'
+import { companyListQueries, LATEST_APPLICATION_ORDER } from '../repositories/companyList'
 import { companyFields } from '../validators/company'
 import { applicationFields } from '../validators/application'
 import { summarizeApplication } from '../services/applicationRules'
@@ -16,7 +17,7 @@ const app = new Hono<Env>()
 
 function latestApplication(db: D1Database, companyId: string) {
   return statement(db,
-    'SELECT * FROM applications WHERE company_id=? ORDER BY applied_on DESC,created_at DESC,id DESC LIMIT 1',
+    'SELECT * FROM applications WHERE company_id=? ORDER BY ' + LATEST_APPLICATION_ORDER + ' LIMIT 1',
     companyId).first<Row>()
 }
 
@@ -35,21 +36,13 @@ app.get('/', async c => {
     || !Number.isInteger(limit) || limit < 1 || limit > 100) bad('ページ指定が不正です')
 
   const search = text(c.req.query('search'), 200) ?? ''
-  const room = c.req.query('room')
-  const filters = ['user_id=?', 'instr(lower(name),lower(?))>0']
-  const args: unknown[] = [uid, search]
+  const roomQuery = c.req.query('room')
+  const room = roomQuery === 'unassigned' ? roomQuery : choice(roomQuery, rooms, true)
+  const status = choice(c.req.query('status'), ['in_progress', 'offered'], true)
 
-  if (room === 'unassigned') filters.push('room_code IS NULL')
-  else if (room) {
-    filters.push('room_code=?')
-    args.push(choice(room, rooms))
-  }
-
-  const where = filters.join(' AND ')
-  const count = await one(db, 'SELECT count(*) AS total FROM companies WHERE ' + where, ...args)
-  const rows = await all(db,
-    'SELECT * FROM companies WHERE ' + where + ' ORDER BY created_at DESC,id DESC LIMIT ? OFFSET ?',
-    ...args, limit, (page - 1) * limit)
+  const queries = companyListQueries({ uid, search, room, status, page, limit })
+  const count = await one(db, queries.countSql, ...queries.countArgs)
+  const rows = await all(db, queries.listSql, ...queries.listArgs)
   const items = await Promise.all(rows.map(row => withLatestApplication(db, row)))
 
   return ok(c, { items, page, limit, total: count.total })
@@ -105,7 +98,7 @@ app.get('/:id/applications', async c => {
   const db = c.env.devpath_db
   const company = await ownCompany(db, c.get('uid'), c.req.param('id'))
   const applications = await all(db,
-    'SELECT * FROM applications WHERE company_id=? ORDER BY applied_on DESC,created_at DESC,id DESC',
+    'SELECT * FROM applications WHERE company_id=? ORDER BY ' + LATEST_APPLICATION_ORDER,
     company.id)
   return ok(c, applications.map(summarizeApplication))
 })

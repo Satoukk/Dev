@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: '24'
       - name: Regression tests
-        run: node --test tests/refactor.test.mjs
+        run: node --test tests/*.test.mjs
       - name: Install frontend dependencies
         working-directory: frontend
         run: npm ci

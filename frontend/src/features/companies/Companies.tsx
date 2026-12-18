@@ -1,30 +1,32 @@
+import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Card, Empty, Header, Loading } from '../../components/ui'
 import { useResource } from '../../hooks/useResource'
-import { rooms } from '../../lib/constants'
+import { rooms, statuses } from '../../lib/constants'
 import type { Company, Page } from '../../types/domain'
 import { CompanyRow } from './CompanyRow'
+import { changeCompanyListFilter, getCompanyListParams, PAGE_SIZE } from './companyListParams'
 import styles from './companies.module.css'
 
-const PAGE_SIZE = 20
 const ROOM_FILTERS = { '': 'すべて', ...rooms, unassigned: '未所属' }
+const STATUS_FILTERS = { '': 'すべて', in_progress: statuses.in_progress, offered: statuses.offered }
 
 export function Companies() {
   const [params, setParams] = useSearchParams()
-  const search = params.get('search') ?? ''
-  const room = params.get('room') ?? ''
-  const page = Math.max(1, Number(params.get('page')) || 1)
-  const query = new URLSearchParams({
-    search, room, page: String(page), limit: String(PAGE_SIZE),
-  })
+  const { search, room, status, page, query } = getCompanyListParams(params)
   const { data, error, refresh } = useResource<Page<Company>>('/companies?' + query)
+  const hasFilters = Boolean(search.trim() || room || status)
+  const lastPage = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : null
 
-  function changeFilter(key: string, value: string) {
-    const next = new URLSearchParams(params)
-    if (value) next.set(key, value)
-    else next.delete(key)
-    if (key !== 'page') next.delete('page')
-    setParams(next)
+  // 応募状態の更新などで件数が減り、存在しないページになった場合は最後のページに戻す。
+  useEffect(() => {
+    if (lastPage !== null && page > lastPage) {
+      setParams(changeCompanyListFilter(params, 'page', String(lastPage)), { replace: true })
+    }
+  }, [lastPage, page, params, setParams])
+
+  function changeFilter(key: 'search' | 'room' | 'status' | 'page', value: string) {
+    setParams(changeCompanyListFilter(params, key, value))
   }
 
   return (
@@ -38,30 +40,53 @@ export function Companies() {
         value={search}
         onChange={event => changeFilter('search', event.target.value)}
       />
-      <div className={styles.filters}>
-        {Object.entries(ROOM_FILTERS).map(([key, label]) => (
-          <button
-            key={key}
-            className={room === key ? styles.selected : ''}
-            onClick={() => changeFilter('room', key)}
-          >
-            {label}
-          </button>
-        ))}
+      <div className={styles.filterGroup} role="group" aria-label="応募状態">
+        <span className={styles.filterLabel}>応募状態</span>
+        <div className={styles.filters}>
+          {Object.entries(STATUS_FILTERS).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={status === key}
+              className={status === key ? styles.selected : ''}
+              onClick={() => changeFilter('status', key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
-      {data ? (
+      <div className={styles.filterGroup} role="group" aria-label="おへや">
+        <span className={styles.filterLabel}>おへや</span>
+        <div className={styles.filters}>
+          {Object.entries(ROOM_FILTERS).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={room === key}
+              className={room === key ? styles.selected : ''}
+              onClick={() => changeFilter('room', key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {data && lastPage !== null && page <= lastPage ? (
         <>
           <p className={styles.meta}>{data.total} 社</p>
           <Card>
             {data.items.length ? data.items.map(company => (
               <CompanyRow key={company.id} company={company} />
-            )) : <Empty>企業がありません。登録してみましょう。</Empty>}
+            )) : (
+              <Empty>{hasFilters ? '条件に一致する企業がありません。' : '企業がありません。登録してみましょう。'}</Empty>
+            )}
           </Card>
           <div className={styles.paging}>
             <button disabled={page <= 1} onClick={() => changeFilter('page', String(page - 1))}>
               前へ
             </button>
-            <span>{page} / {Math.max(1, Math.ceil(data.total / PAGE_SIZE))}</span>
+            <span>{page} / {lastPage}</span>
             <button
               disabled={page * PAGE_SIZE >= data.total}
               onClick={() => changeFilter('page', String(page + 1))}

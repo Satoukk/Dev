@@ -60,9 +60,16 @@ http://localhost:8787 で同一Originの画面とAPIを起動。フロントを�
 
 ```sh
 npx --yes prettier@3.6.2 --write frontend/src backend/src
-node --test tests/refactor.test.mjs
+node --test tests/*.test.mjs
 npm --prefix frontend run build
 npm --prefix frontend run lint
 ```
 
 GitHub Actions に回帰テスト・フロントのビルド/Lint・バックエンド型チェックを追加。Firebase/D1の実際の認証・CRUDは、設計書の受入テストとローカル環境で別途確認すること。
+
+### 企業一覧の応募状態フィルター（Issue #5）
+
+- 「応募状態」と「おへや」は独立した条件。企業名検索と組み合わせて利用できる。
+- 複数応募の企業は応募日・作成日時・IDの降順で決まる最新応募の状態を使用する。
+- GET /api/v1/companies に任意の status クエリを追加（in_progress / offered、空または省略で全件）。既存の search / room / page / limit も利用できる。
+- 応募の状態を更新後、一覧に戻ると最新のデータを取得する。DBマイグレーションの追加は不要。
