@@ -1,1 +1,116 @@
-:root{font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;color:#35252e;background:#faedf2;font-synthesis:none;text-rendering:optimizeLegibility;font-weight:400;line-height:1.5}*{box-sizing:border-box}body{margin:0;min-width:320px}a{color:#b24165;text-decoration:none}a:hover{text-decoration:underline}button,input,textarea,select{font:inherit}button{border:1px solid #e9c7d4;background:#fff;border-radius:10px;padding:8px 13px;color:#5f3545;cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #df87a2;outline-offset:2px}input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;min-width:0;background:white;color:inherit;border:1px solid #e6cdd7;border-radius:10px;padding:11px 12px}input[type=checkbox]{accent-color:#cf5579;width:18px;height:18px;vertical-align:middle}textarea{min-height:85px;resize:vertical}h1,h2,h3{line-height:1.35}h1{font-size:1.5rem}h2{font-size:1.13rem;margin:8px 0 12px}p{overflow-wrap:anywhere}dl{display:grid;grid-template-columns:90px 1fr;gap:10px;font-size:.9rem}dt{color:#826b75}dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}small{font-size:.82rem}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+:root {
+  font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;
+  color:#35252e;
+  background:#faedf2;
+  font-synthesis:none;
+  text-rendering:optimizeLegibility;
+  font-weight:400;
+  line-height:1.5
+}
+
+* {
+  box-sizing:border-box
+}
+
+body {
+  margin:0;
+  min-width:320px
+}
+
+a {
+  color:#b24165;
+  text-decoration:none
+}
+
+a:hover {
+  text-decoration:underline
+}
+
+button,input,textarea,select {
+  font:inherit
+}
+
+button {
+  border:1px solid #e9c7d4;
+  background:#fff;
+  border-radius:10px;
+  padding:8px 13px;
+  color:#5f3545;
+  cursor:pointer
+}
+
+button:disabled {
+  opacity:.5;
+  cursor:not-allowed
+}
+
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible {
+  outline:3px solid #df87a2;
+  outline-offset:2px
+}
+
+input:not([type=checkbox]):not([type=radio]),select,textarea {
+  width:100%;
+  min-width:0;
+  background:white;
+  color:inherit;
+  border:1px solid #e6cdd7;
+  border-radius:10px;
+  padding:11px 12px
+}
+
+input[type=checkbox] {
+  accent-color:#cf5579;
+  width:18px;
+  height:18px;
+  vertical-align:middle
+}
+
+textarea {
+  min-height:85px;
+  resize:vertical
+}
+
+h1,h2,h3 {
+  line-height:1.35
+}
+
+h1 {
+  font-size:1.5rem
+}
+
+h2 {
+  font-size:1.13rem;
+  margin:8px 0 12px
+}
+
+p {
+  overflow-wrap:anywhere
+}
+
+dl {
+  display:grid;
+  grid-template-columns:90px 1fr;
+  gap:10px;
+  font-size:.9rem
+}
+
+dt {
+  color:#826b75
+}
+
+dd {
+  margin:0;
+  overflow-wrap:anywhere;
+  white-space:pre-wrap
+}
+
+small {
+  font-size:.82rem
+}
+
+@media(prefers-reduced-motion:reduce) {
+  * {
+    scroll-behavior:auto!important
+  }
+}

@@ -1,0 +1,37 @@
+name: DevPath checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Regression tests
+        run: node --test tests/refactor.test.mjs
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Frontend build
+        working-directory: frontend
+        run: npm run build
+      - name: Frontend lint
+        if: ${{ success() || failure() }}
+        working-directory: frontend
+        run: npm run lint
+      - name: Install backend dependencies
+        if: ${{ success() || failure() }}
+        working-directory: backend
+        run: npm ci
+      - name: Backend type check
+        if: ${{ success() || failure() }}
+        working-directory: backend
+        run: node ../frontend/node_modules/typescript/bin/tsc --noEmit -p tsconfig.json
