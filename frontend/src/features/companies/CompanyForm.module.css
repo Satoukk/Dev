@@ -1,0 +1,144 @@
+.section {
+  border: 1px solid #eedce3;
+  border-radius: 14px;
+  padding: 16px;
+  margin: 0;
+  min-width: 0;
+}
+
+.section > legend {
+  padding: 0 8px;
+  font-size: 1rem;
+  font-weight: 750;
+  color: #973451;
+}
+
+.fields, .presentation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.fields > * {
+  min-width: 0;
+}
+
+.section input:not([type=radio]), .section select {
+  min-height: 48px;
+}
+
+.memo {
+  min-height: 140px;
+}
+
+.picker {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.picker > legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: .86rem;
+  font-weight: 650;
+}
+
+.characterGrid, .roomGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.characterOption, .roomOption {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #e6cdd7;
+  border-radius: 12px;
+  padding: 10px 8px;
+  color: #5f3545;
+  font-weight: 600;
+  font-size: .85rem;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.characterOption {
+  flex-direction: column;
+  min-height: 96px;
+  padding-top: 26px;
+  text-align: center;
+}
+
+.characterOption input, .roomOption input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #b94164;
+  cursor: pointer;
+}
+
+.characterOption input {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+}
+
+.roomOption {
+  justify-content: flex-start;
+  min-height: 48px;
+}
+
+.characterOption:has(input:checked), .roomOption:has(input:checked) {
+  background: #fce5ed;
+  border-color: #b94164;
+  box-shadow: inset 0 0 0 1px #b94164;
+  color: #842746;
+}
+
+.characterOption:focus-within, .roomOption:focus-within {
+  outline: 3px solid #df87a2;
+  outline-offset: 2px;
+}
+
+.characterOption:has(input:disabled), .roomOption:has(input:disabled) {
+  cursor: not-allowed;
+  opacity: .6;
+}
+
+@media (min-width: 440px) {
+  .characterGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 700px) {
+  .section {
+    padding: 20px;
+  }
+
+  .fields, .presentation {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 24px;
+  }
+
+  .characterGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 900px) {
+  .presentation {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .characterGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
