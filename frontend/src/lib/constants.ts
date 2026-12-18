@@ -19,7 +19,7 @@ export const characters = {
 export const statuses = {
   in_progress: '選考中',
   offered: '内定',
-  rejected: '不合格',
+  rejected: '不採用',
   withdrawn: '辞退',
 } as const
 

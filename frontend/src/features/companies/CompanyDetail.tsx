@@ -5,10 +5,11 @@ import { useResource } from '../../hooks/useResource'
 import { api } from '../../lib/api'
 import { rooms, statuses } from '../../lib/constants'
 import type { Application, Company, Settings } from '../../types/domain'
-import { CompanyOfferCard } from './CompanyOfferCard'
-import { OfferNotice } from '../applications/OfferAction'
-import { isNewOffer, offerSavedMessage } from '../applications/offerRules'
-import type { OfferChange } from '../applications/offerRules'
+import { CompanyResultCard } from './CompanyResultCard'
+import { ResultNotice } from '../applications/ResultActions'
+import { resultEventMessage, resultSavedMessage } from '../applications/resultRules'
+import type { ResultChange } from '../applications/resultRules'
+import { saveQuickResult } from '../applications/resultApi'
 import styles from './companies.module.css'
 
 function CompanyInformation({ company }: { company: Company }) {
@@ -68,25 +69,23 @@ export function CompanyDetail() {
   const company = useResource<Company>('/companies/' + id)
   const applications = useResource<Application[]>('/companies/' + id + '/applications')
   const settings = useResource<Settings>('/settings')
-  const [effect, setEffect] = useState<'eat' | 'fly' | 'result' | null>(null)
+  const [effect, setEffect] = useState<{ kind: 'eat' | 'fly' | 'result'; message: string } | null>(null)
   const [selectedApplicationId, setSelectedApplicationId] = useState('')
-  const [offerSaving, setOfferSaving] = useState(false)
-  const [offerMessage, setOfferMessage] = useState('')
+  const [resultSaving, setResultSaving] = useState(false)
+  const [resultMessage, setResultMessage] = useState('')
 
-  async function saveOffer(application: Application, change: OfferChange) {
-    setOfferSaving(true)
-    setOfferMessage('')
+  async function saveResult(application: Application, change: ResultChange) {
+    setResultSaving(true)
+    setResultMessage('')
     try {
-      const saved = await api<Application>('/applications/' + application.id, 'PATCH', change)
-      if (saved.status !== 'offered') throw new Error('内定への変更を確認できません。再読み込みしてください。')
-      setOfferMessage(offerSavedMessage(saved))
+      const saved = await saveQuickResult(application, change)
+      setResultMessage(resultSavedMessage(application, saved))
       company.refresh()
       applications.refresh()
-      if (settings.data?.eventsEnabled && isNewOffer(application.status, saved.status, change.correction)) {
-        setEffect('result')
-      }
+      const message = resultEventMessage(application, change, saved)
+      if (settings.data?.eventsEnabled && message) setEffect({ kind: 'result', message })
     } finally {
-      setOfferSaving(false)
+      setResultSaving(false)
     }
   }
 
@@ -103,34 +102,34 @@ export function CompanyDetail() {
         <Link to={'/companies/' + id + '/edit'}>編集 ✎</Link>
       } />
       <CompanyInformation company={company.data} />
-      <OfferNotice message={offerMessage} />
-      <CompanyOfferCard
+      <ResultNotice message={resultMessage} />
+      <CompanyResultCard
         companyId={company.data.id}
         applications={applications}
         selectedId={selectedApplicationId}
         onSelect={setSelectedApplicationId}
-        saving={offerSaving}
-        onSave={saveOffer}
+        saving={resultSaving}
+        onSave={saveResult}
       />
       <ApplicationHistory companyId={id} applications={applications} />
       <Card>
         <h2>ひとやすみ</h2>
         <p>データを消さずに、気分転換。</p>
-        <button onClick={() => setEffect('eat')}>食べる</button>{' '}
-        <button onClick={() => setEffect('fly')}>飛ばす</button>
+        <button onClick={() => setEffect({ kind: 'eat', message: 'ひとくち、リフレッシュ！' })}>食べる</button>{' '}
+        <button onClick={() => setEffect({ kind: 'fly', message: '気持ちを軽く、飛んでいけ！' })}>飛ばす</button>
       </Card>
       <DeleteButton
         message="この企業と関連する応募・選考・予定をすべて削除しますか？"
         action={handleDelete}
-        disabled={offerSaving}
+        disabled={resultSaving}
       >
         企業を削除
       </DeleteButton>
       {effect && (
         <Overlay
-          message={effect === 'result' ? '内定おめでとう！' : effect === 'eat' ? 'ひとくち、リフレッシュ！' : '気持ちを軽く、飛んでいけ！'}
+          message={effect.message}
           character={company.data.characterId}
-          kind={effect}
+          kind={effect.kind}
           animate={settings.data?.animationsEnabled === true}
           onClose={() => setEffect(null)}
         />
