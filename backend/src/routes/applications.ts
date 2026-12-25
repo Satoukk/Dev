@@ -5,6 +5,7 @@ import { all, stamp, statement, update } from '../lib/database'
 import { now, today } from '../lib/dates'
 import { conflict } from '../lib/errors'
 import { ownApplication, ownStep } from '../repositories/ownership'
+import { upcomingApplicationSchedules } from '../repositories/schedules'
 import { pendingResultsSql } from '../repositories/pendingResults'
 import { applicationFields, stepFields } from '../validators/application'
 import { rejectApplication, summarizeApplication } from '../services/applicationRules'
@@ -49,6 +50,13 @@ app.delete('/:id', async c => {
   const application = await ownApplication(db, c.get('uid'), c.req.param('id'))
   await statement(db, 'DELETE FROM applications WHERE id=?', application.id).run()
   return c.body(null, 204)
+})
+
+app.get('/:id/schedules', async c => {
+  const db = c.env.devpath_db
+  const uid = c.get('uid')
+  const application = await ownApplication(db, uid, c.req.param('id'))
+  return ok(c, await upcomingApplicationSchedules(db, uid, application.id, today()))
 })
 
 app.get('/:id/steps', async c => {

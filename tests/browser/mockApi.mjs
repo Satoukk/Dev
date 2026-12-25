@@ -40,6 +40,13 @@ export async function api(path, method = 'GET', data) {
         applicationLabel: application.applicationLabel, companyName, characterId: company.characterId,
       }] : []
     }
+    if (path === '/reflections') return []
+    if (path === '/reminders') return { enabled: true, tasks: [], schedules: [] }
+    if (path === '/tasks') return [{ id:'t1',companyId:'c1',applicationId:'a1',companyName,title:'ESを準備する',dueOn:today,memo:null,completedAt:null }]
+    if (path === '/companies/c1/conditions') return null
+    if (path === '/applications/a1/schedules') return [schedule]
+    if (path.startsWith('/records/interviews?')) return [{ ...step, companyName, companyId:'c1', applicationLabel:application.applicationLabel }]
+    if (path.startsWith('/records/analytics?')) return { companyCount:1, applications:[{status:'in_progress',count:1,companyCount:1}], steps:[{stepName:step.stepName,result:step.result,count:1}] }
     if (path === '/settings') return { ...settings }
     if (path === '/users/me') return { ...profile }
     if (path.startsWith('/companies?')) return { items: [company], page: 1, limit: 20, total: 1 }

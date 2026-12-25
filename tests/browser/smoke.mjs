@@ -56,6 +56,11 @@ try {
     ['/calendar', '最終面接・開発チームとの情報交換'],
     ['/rooms', '第一志望'],
     ['/settings', 'アプリ設定'],
+    ['/tasks', 'ESを準備する'],
+    ['/compare', '比較する企業'],
+    ['/interviews', '質問内容'],
+    ['/analytics', '応募状態別'],
+    ['/reflections', 'これまでの振り返り'],
   ]
   for (const width of [320, 390, 768, 899, 900, 1024, 1120, 1280, 1440, 1920, 2560]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } })

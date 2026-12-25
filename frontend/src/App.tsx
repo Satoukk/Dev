@@ -9,6 +9,11 @@ import { Companies, CompanyEditor, CompanyDetail } from './features/companies/Co
 import { ApplicationNew, ApplicationDetail } from './features/applications/ApplicationPages'
 import { CalendarPage } from './features/calendar/CalendarPage'
 import { RoomsPage } from './features/rooms/RoomsPage'
+import { CompanyCompare } from './features/insights/CompanyCompare'
+import { InterviewRecords } from './features/insights/InterviewRecords'
+import { Reflections } from './features/insights/Reflections'
+import { AnalyticsPage } from './features/insights/AnalyticsPage'
+import { TasksPage } from './features/tasks/TasksPage'
 import { SettingsPage } from './features/settings/SettingsPage'
 
 function Protected() {
@@ -42,6 +47,11 @@ export default function App() {
               <Route path="/companies/:id/applications/new" element={<ApplicationNew />} />
               <Route path="/applications/:id" element={<ApplicationDetail />} />
               <Route path="/calendar" element={<CalendarPage />} />
+              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/compare" element={<CompanyCompare />} />
+              <Route path="/interviews" element={<InterviewRecords />} />
+              <Route path="/analytics" element={<AnalyticsPage />} />
+              <Route path="/reflections" element={<Reflections />} />
               <Route path="/rooms" element={<RoomsPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<><h1>ページがありません</h1><Link to="/">ホームに戻る</Link></>} />

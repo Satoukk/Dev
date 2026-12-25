@@ -163,3 +163,8 @@
     padding: 18px 0;
   }
 }
+
+.deadline { color: #a32d50 !important; font-weight: 700; }
+
+.quickLinks { display:flex; flex-wrap:wrap; gap:10px; margin: 12px 0; }
+.quickLinks a { padding: 8px 12px; border:1px solid #eedce3; border-radius:8px; background:#fff; }

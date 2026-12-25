@@ -35,6 +35,7 @@ export interface Step {
   id: string
   applicationId: string
   stepName: string
+  scheduleId?: string | null
   sortOrder: number
   result: Result
   performedOn: string | null
@@ -49,6 +50,8 @@ export interface Schedule {
   companyId: string | null
   applicationId: string | null
   title: string
+  selectionStepId?: string | null
+  completedAt?: string | null
   eventType: EventType
   scheduledOn: string
   startTime: string | null
@@ -59,6 +62,7 @@ export interface Schedule {
 export interface Settings {
   eventsEnabled: boolean
   animationsEnabled: boolean
+  remindersEnabled?: boolean
 }
 
 export interface Profile {
@@ -82,4 +86,15 @@ export interface PendingResult {
   applicationLabel: string
   companyName: string
   characterId: string
+}
+
+export interface Task {
+  id: string
+  companyId: string | null
+  applicationId: string | null
+  companyName?: string | null
+  title: string
+  dueOn: string | null
+  memo: string | null
+  completedAt: string | null
 }

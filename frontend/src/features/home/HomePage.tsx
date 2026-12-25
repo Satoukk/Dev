@@ -6,12 +6,14 @@ import { events, statuses, today, shiftDate } from '../../lib/constants'
 import type { Schedule, Profile, Company } from '../../types/domain'
 import { Card, Character, Empty, Header, Loading } from '../../components/ui'
 import styles from './home.module.css'
+import type { Reflection } from '../insights/Reflections'
+import { ReminderPanel } from './ReminderPanel'
 import { PendingResultReminder } from './PendingResultReminder'
 
-function Buddy({ interviewNear }: { interviewNear?: boolean }) {
+function Buddy({ interviewNear, mood }: { interviewNear?: boolean, mood?: Reflection['mood'] }) {
   const [message, setMessage] = useState(0)
   const words = [
-    interviewNear ? '面接が近いね。深呼吸して、いつもの自分で。' : '今日も、自分のペースで進もう。',
+    mood === 'tired' || mood === 'difficult' ? '今日は無理をしなくていいよ。休む時間も大切にね。' : interviewNear ? '面接が近いね。深呼吸して、いつもの自分で。' : '今日も、自分のペースで進もう。',
     '小さな一歩も、ちゃんと前進だよ。',
     '休むことも大切。ここでひとやすみ。',
   ]
@@ -45,7 +47,7 @@ function UpcomingSchedules({ schedules }: { schedules: Schedule[] }) {
   return (
     <>
       {schedules.slice(0, 5).map(schedule => (
-        <Link to="/calendar" className={styles.line} key={schedule.id}>
+        <Link to={'/calendar?date=' + schedule.scheduledOn + '&schedule=' + encodeURIComponent(schedule.id)} className={styles.line} key={schedule.id}>
           <small>{schedule.scheduledOn.slice(5)} {schedule.startTime ?? '終日'}</small>
           <strong>{schedule.title}</strong>
           <span>{events[schedule.eventType]}</span>
@@ -75,6 +77,7 @@ export function HomePage() {
   const companies = useLoad(allCompanies)
   const schedules = useResource<Schedule[]>('/schedules?from=' + today() + '&to=' + shiftDate(today(), 30))
   const profile = useResource<Profile>('/users/me')
+  const reflections = useResource<Reflection[]>('/reflections')
   const interviewNear = schedules.data?.some(schedule =>
     schedule.eventType === 'interview' && schedule.scheduledOn <= shiftDate(today(), 1),
   )
@@ -83,8 +86,10 @@ export function HomePage() {
     <>
       <Header title={profile.data?.displayName ? 'こんにちは、' + profile.data.displayName + 'さん' : 'ホーム'} />
       <PendingResultReminder onSaved={companies.refresh} />
+      <ReminderPanel />
+      <div className={styles.quickLinks}><Link to="/tasks">ToDo</Link><Link to="/compare">企業比較</Link><Link to="/interviews">面接記録</Link><Link to="/analytics">就活分析</Link><Link to="/reflections">振り返り</Link></div>
       <div className={styles.dashboardTop}>
-        <div className={styles.buddyPanel}><Buddy interviewNear={interviewNear} /></div>
+        <div className={styles.buddyPanel}><Buddy interviewNear={interviewNear} mood={reflections.data?.find(record=>record.recordedOn===today())?.mood} /></div>
         <div className={styles.statsPanel}>
           {companies.data ? <CompanyStats companies={companies.data} /> : <Loading error={companies.error} retry={companies.refresh} />}
         </div>
