@@ -1,0 +1,94 @@
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.heading h2 {
+  margin: 0;
+  color: #973451;
+}
+
+.count {
+  color: #973451;
+  background: #fce5ed;
+  border-radius: 16px;
+  padding: 4px 12px;
+  font-weight: 700;
+  font-size: .85rem;
+}
+
+.target {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0;
+}
+
+.target > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.target p {
+  margin: 4px 0;
+}
+
+.target small {
+  color: #735c68;
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.actions button {
+  flex: 1 1 100px;
+  min-height: 48px;
+  font-weight: 650;
+}
+
+.pass {
+  color: #306139;
+  background: #eff6e9;
+  border-color: #93b781;
+}
+
+.fail {
+  color: #74444f;
+  background: #fff3f5;
+  border-color: #bb989f;
+}
+
+.notice {
+  background: #ebf5e7;
+  color: #306139;
+  padding: 12px;
+  border-radius: 10px;
+}
+
+.deferred {
+  color: #735c68;
+  font-size: .9rem;
+}
+
+@media (min-width: 1200px) {
+  .question {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 12px 24px;
+    align-items: center;
+  }
+
+  .question > .heading {
+    grid-column: 1 / -1;
+  }
+
+  .question > .target {
+    margin: 0;
+  }
+}

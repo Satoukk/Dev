@@ -20,9 +20,12 @@ export function Layout() {
         {links.map(([to, icon, label]) => (
           <NavLink key={to} to={to} end={to === '/'}
             className={({ isActive }) => isActive ? styles.active : undefined}>
-            <span>{icon}</span>{label}
+            <span aria-hidden="true">{icon}</span>{label}
           </NavLink>
         ))}
+        <NavLink to="/settings" className={({ isActive }) => styles.desktopSettings + (isActive ? ' ' + styles.active : '')}>
+          <span aria-hidden="true">⚙</span>設定
+        </NavLink>
       </nav>
     </div>
   )

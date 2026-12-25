@@ -7,6 +7,7 @@ import { optional, value } from '../../lib/formData'
 import { useResource } from '../../hooks/useResource'
 import type { Settings, Profile } from '../../types/domain'
 import { Card, Field, Form, Header, Loading } from '../../components/ui'
+import styles from './settings.module.css'
 
 function PreferencesForm({ profile, settings, onSave }: {
   profile: Profile
@@ -103,15 +104,22 @@ export function SettingsPage() {
   return (
     <>
       <Header title="設定" back="/" />
-      <Card>
-        <PreferencesForm profile={profile.data} settings={settings.data} onSave={savePreferences} />
-        <p role="status">{notice}</p>
-      </Card>
-      <Card>
-        <button onClick={handleLogout}>ログアウト</button>{' '}
-        <button onClick={() => setDeleting(true)}>アカウント削除</button>
-      </Card>
-      {deleting && <AccountDeletion onDelete={handleDelete} onCancel={() => setDeleting(false)} />}
+      <div className={styles.workspace}>
+        <Card>
+          <PreferencesForm profile={profile.data} settings={settings.data} onSave={savePreferences} />
+          <p role="status">{notice}</p>
+        </Card>
+        <div className={styles.accountActions}>
+          <Card>
+            <h2>アカウント操作</h2>
+            <div className={styles.buttons}>
+              <button onClick={handleLogout}>ログアウト</button>
+              <button onClick={() => setDeleting(true)}>アカウント削除</button>
+            </div>
+          </Card>
+          {deleting && <AccountDeletion onDelete={handleDelete} onCancel={() => setDeleting(false)} />}
+        </div>
+      </div>
     </>
   )
 }

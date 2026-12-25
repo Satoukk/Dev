@@ -51,12 +51,13 @@ export function CompanyForm({ company, onSave, onCancel, onChange }: CompanyForm
 
   return (
     <Form
+      className={styles.editorForm}
       label={company ? '変更を保存する' : '登録する'}
       onSave={form => onSave(companyFormData(form, !company))}
       onCancel={onCancel}
       onChange={onChange}
     >
-      <fieldset className={styles.section}>
+      <fieldset className={styles.section + ' ' + styles.basicSection}>
         <legend>基本情報</legend>
         <div className={styles.fields}>
           <Field label="企業名 *">
@@ -68,7 +69,7 @@ export function CompanyForm({ company, onSave, onCancel, onChange }: CompanyForm
         </div>
       </fieldset>
 
-      <fieldset className={styles.section}>
+      <fieldset className={styles.section + ' ' + styles.classificationSection}>
         <legend>業界・職種</legend>
         <div className={styles.fields}>
           <CompanyCategoryField name="industry" defaultValue={company?.industry} />
@@ -76,7 +77,7 @@ export function CompanyForm({ company, onSave, onCancel, onChange }: CompanyForm
         </div>
       </fieldset>
 
-      <fieldset className={styles.section}>
+      <fieldset className={styles.section + ' ' + styles.appearanceSection}>
         <legend>キャラクター・おへや</legend>
         <div className={styles.presentation}>
           <CharacterPicker initial={company?.characterId ?? 'chick'} />
@@ -84,7 +85,7 @@ export function CompanyForm({ company, onSave, onCancel, onChange }: CompanyForm
         </div>
       </fieldset>
 
-      <fieldset className={styles.section}>
+      <fieldset className={styles.section + ' ' + styles.memoSection}>
         <legend>メモ</legend>
         <Field label="企業についてのメモ">
           <textarea className={styles.memo} name="memo" maxLength={2000} defaultValue={company?.memo ?? ''} placeholder="企業の特徴、気になった点など" />
@@ -92,7 +93,7 @@ export function CompanyForm({ company, onSave, onCancel, onChange }: CompanyForm
       </fieldset>
 
       {!company && (
-        <fieldset className={styles.section}>
+        <fieldset className={styles.section + ' ' + styles.applicationSection}>
           <legend>応募情報（任意）</legend>
           <div className={styles.fields}>
             <Field label="応募日">

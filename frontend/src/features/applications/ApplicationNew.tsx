@@ -4,6 +4,7 @@ import { useResource } from '../../hooks/useResource'
 import { api } from '../../lib/api'
 import type { Application, Company } from '../../types/domain'
 import { ApplicationForm } from './ApplicationForm'
+import styles from './applications.module.css'
 
 export function ApplicationNew() {
   const { id } = useParams()
@@ -20,10 +21,12 @@ export function ApplicationNew() {
   return (
     <>
       <Header title="応募登録" back={'/companies/' + id} />
-      <Card>
-        <p>{company.data.name}</p>
-        <ApplicationForm onSave={handleSave} />
-      </Card>
+      <div className={styles.newForm}>
+        <Card>
+          <p>{company.data.name}</p>
+          <ApplicationForm onSave={handleSave} />
+        </Card>
+      </div>
     </>
   )
 }

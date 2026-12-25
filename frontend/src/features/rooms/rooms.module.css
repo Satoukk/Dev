@@ -36,3 +36,66 @@
   flex-wrap:wrap;
   gap:3px
 }
+
+.room > div {
+  min-width: 0;
+}
+
+@media (min-width: 900px) {
+  .roomGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .room {
+    min-height: 142px;
+    margin: 0;
+    flex-wrap: wrap;
+  }
+}
+
+@media (min-width: 1200px) {
+  .room {
+    padding: 24px;
+    min-height: 160px;
+  }
+}
+
+@media (min-width: 1500px) {
+  .roomGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .room {
+    align-content: space-between;
+    align-items: flex-start;
+    min-height: 220px;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .room > span:last-child {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+  }
+
+  .room > div:first-child {
+    padding-right: 16px;
+  }
+
+  .room h2 {
+    font-size: 1.15rem;
+  }
+
+  .room strong {
+    font-size: 1.7rem;
+  }
+
+  .characters {
+    flex: none;
+    justify-content: flex-start;
+    min-height: 36px;
+  }
+}

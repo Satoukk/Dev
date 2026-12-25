@@ -54,3 +54,79 @@
   background:#fbdce3;
   color:#b42d4b
 }
+
+.detailGrid > * {
+  min-width: 0;
+}
+
+.newForm {
+  max-width: 840px;
+}
+
+
+@media (min-width: 900px) {
+  .detailGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: start;
+    gap: 20px;
+  }
+
+  .detailGrid > section, .stepEditor > section {
+    margin-top: 0;
+  }
+
+  .newForm {
+    max-width: none;
+  }
+
+  .newForm form > fieldset, .stepEditor form > fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .newForm form > fieldset > label:has(textarea),
+  .stepEditor form > fieldset > label:has(textarea[name="memo"]),
+  .stepEditor form > fieldset > label:has(input[type="checkbox"]) {
+    grid-column: 1 / -1;
+  }
+
+  .newForm form > fieldset > button[type="submit"],
+  .stepEditor form > fieldset > button[type="submit"] {
+    grid-column: 1 / -1;
+    justify-self: end;
+    width: min(100%, 260px);
+  }
+
+  .stepEditor {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .stepEditor textarea {
+    min-height: 140px;
+  }
+}
+
+@media (min-width: 1500px) {
+  .editingGrid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.3fr);
+  }
+
+  .editingGrid .stepEditor {
+    grid-column: auto;
+  }
+
+  .editingGrid .stepEditor form > fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .editingGrid .stepEditor form > fieldset > button[type="submit"] {
+    width: 100%;
+  }
+
+  .newForm form > fieldset {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

@@ -1,74 +1,165 @@
 .shell {
-  max-width:920px;
-  margin:auto;
-  min-height:100dvh;
-  background:#fff9fb;
-  border-left:1px solid #f1e2e7;
-  border-right:1px solid #f1e2e7
+  width: 100%;
+  min-height: 100dvh;
+  background: #fff9fb;
 }
 
 .top {
-  position:sticky;
-  top:0;
-  z-index:5;
-  background:#fff9fbeb;
-  backdrop-filter:blur(8px);
-  padding:14px 20px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  border-bottom:1px solid #f0dce3
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #fff9fbeb;
+  backdrop-filter: blur(8px);
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f0dce3;
 }
 
 .brand {
-  font-size:1.2rem;
-  font-weight:800;
-  color:#b94164
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #b94164;
 }
 
 .gear {
-  font-size:1.4rem
+  font-size: 1.4rem;
 }
 
 .main {
-  padding:20px 18px 110px
+  min-width: 0;
+  padding: 20px 18px 110px;
 }
 
 .nav {
-  position:fixed;
-  bottom:0;
-  left:50%;
-  transform:translateX(-50%);
-  width:min(100%,920px);
-  display:flex;
-  justify-content:space-around;
-  background:white;
-  border-top:1px solid #eedce3;
-  padding:8px 4px calc(8px + env(safe-area-inset-bottom));
-  z-index:5
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  background: white;
+  border-top: 1px solid #eedce3;
+  padding: 8px 4px calc(8px + env(safe-area-inset-bottom));
+  z-index: 5;
 }
 
 .nav a {
-  display:flex;
-  flex:1;
-  align-items:center;
-  flex-direction:column;
-  font-size:.75rem;
-  color:#78656f;
-  gap:3px
+  display: flex;
+  flex: 1;
+  align-items: center;
+  flex-direction: column;
+  font-size: .75rem;
+  color: #78656f;
+  gap: 3px;
 }
 
 .nav a span {
-  font-size:1.4rem
+  font-size: 1.4rem;
 }
 
 .nav .active {
-  color:#bd4067;
-  font-weight:750
+  color: #bd4067;
+  font-weight: 750;
 }
 
-@media(min-width:700px) {
+.nav .desktopSettings {
+  display: none;
+}
+
+@media (min-width: 700px) {
   .main {
-    padding:28px 48px 110px
+    padding: 24px 26px 110px;
+  }
+}
+
+/* PCではサイドバー以外の全幅を使う。ウルトラワイドでも上限を設けない。 */
+@media (min-width: 900px) {
+  .shell {
+    --sidebar-width: clamp(184px, 13vw, 240px);
+    display: grid;
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    grid-template-rows: 72px minmax(0, 1fr);
+    background: linear-gradient(to right, #fff var(--sidebar-width), #fff9fb var(--sidebar-width));
+  }
+
+  .top {
+    grid-column: 1;
+    grid-row: 1;
+    top: 0;
+    height: 72px;
+    background: #fff;
+    border-right: 1px solid #eedce3;
+    padding: 16px 20px;
+    backdrop-filter: none;
+  }
+
+  .brand {
+    font-size: 1.3rem;
+    white-space: nowrap;
+  }
+
+  .gear {
+    display: none;
+  }
+
+  .nav {
+    position: sticky;
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    top: 72px;
+    bottom: auto;
+    width: 100%;
+    height: calc(100dvh - 72px);
+    overflow-y: auto;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    border: 0;
+    border-right: 1px solid #eedce3;
+    padding: 20px 12px;
+  }
+
+  .nav a, .nav .desktopSettings {
+    display: flex;
+    flex: none;
+    min-height: 48px;
+    gap: 12px;
+    flex-direction: row;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: .95rem;
+    text-decoration: none;
+  }
+
+  .nav a span {
+    flex: none;
+    width: 24px;
+    text-align: center;
+  }
+
+  .nav a:hover {
+    background: #fff2f7;
+  }
+
+  .nav .active {
+    background: #fce2eb;
+    color: #9d3155;
+  }
+
+  .nav .desktopSettings {
+    margin-top: auto;
+  }
+
+  .main {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 100%;
+    min-height: 100dvh;
+    max-width: none;
+    margin: 0;
+    padding: 28px clamp(20px, 2.1vw, 40px) 40px;
   }
 }

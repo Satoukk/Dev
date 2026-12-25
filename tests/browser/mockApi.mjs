@@ -1,0 +1,72 @@
+// ブラウザーテスト専用の架空データ。本番の認証・API・DBには接続しない。
+const mode = globalThis.__devpathMode
+const today = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)
+const performedOn = '2025-11-02'
+const companyName = 'DevPath株式会社・アプリケーション開発部門'
+const application = {
+  id: 'a1', companyId: 'c1', applicationLabel: '本選考・ソフトウェア開発',
+  applicationType: 'main', positionName: 'フロントエンドエンジニア',
+  appliedOn: '2025-11-01', status: 'in_progress', endedOn: null, memo: null, elapsedDays: 30,
+}
+const company = {
+  id: 'c1', name: companyName, characterId: 'rabbit', roomCode: 'first_choice',
+  websiteUrl: 'https://example.com/' + 'longpath'.repeat(24), industry: 'IT・ソフトウェア',
+  jobType: '独自のアプリケーション開発', memo: '企業についてのメモ', latestApplication: application,
+}
+const step = {
+  id: 's1', applicationId: 'a1', stepName: '一次面接', sortOrder: 1, result: 'pending',
+  performedOn, resultOn: null, questionsText: '質問内容', answersText: '回答内容', memo: '保持するメモ',
+}
+const schedule = {
+  id: 'e1', companyId: 'c1', applicationId: 'a1', title: '最終面接・開発チームとの情報交換',
+  eventType: 'interview', scheduledOn: today, startTime: '10:00', endTime: '11:00', memo: null,
+}
+const settings = { eventsEnabled: mode !== 'disabled', animationsEnabled: mode !== 'static' }
+const profile = { id: 'fixture', displayName: 'テストユーザー', graduationYear: 2028 }
+
+export class ApiError extends Error {
+  constructor(status, code, message) {
+    super(message)
+    this.status = status
+    this.code = code
+  }
+}
+
+export async function api(path, method = 'GET', data) {
+  if (method === 'GET') {
+    if (path === '/applications/pending-results') {
+      return step.result === 'pending' && application.status === 'in_progress' ? [{
+        stepId: step.id, stepName: step.stepName, performedOn, applicationId: application.id,
+        applicationLabel: application.applicationLabel, companyName, characterId: company.characterId,
+      }] : []
+    }
+    if (path === '/settings') return { ...settings }
+    if (path === '/users/me') return { ...profile }
+    if (path.startsWith('/companies?')) return { items: [company], page: 1, limit: 20, total: 1 }
+    if (path === '/companies/c1') return company
+    if (path === '/companies/c1/applications') return [application]
+    if (path === '/applications/a1') return application
+    if (path === '/applications/a1/steps') return [step]
+    if (path.startsWith('/schedules?')) return [schedule]
+  }
+  if (path === '/steps/s1' && method === 'PATCH') {
+    if (mode === 'failure') throw new ApiError(500, 'TEST_FAILURE', 'テスト用の保存失敗')
+    if (mode === 'conflict') {
+      step.result = 'passed'
+      throw new ApiError(409, 'CONFLICT', '結果は更新済みです')
+    }
+    if (data.onlyIfPending !== true || data.expectedPerformedOn !== performedOn) throw new Error('結果待ちの競合ガードがありません')
+    const previous = step.result
+    Object.assign(step, { result: data.result, resultOn: data.resultOn })
+    if (data.result === 'failed') {
+      application.status = 'rejected'
+      application.endedOn = today
+    }
+    return { ...step, emotionEvent: previous === 'pending' ? (step.result === 'passed' ? 'passed' : 'rejected') : null }
+  }
+  throw new Error('テスト用APIの未定義操作: ' + method + ' ' + path)
+}
+
+export async function allCompanies() {
+  return (await api('/companies?limit=100')).items
+}

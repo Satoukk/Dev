@@ -6,6 +6,7 @@ import { events, statuses, today, shiftDate } from '../../lib/constants'
 import type { Schedule, Profile, Company } from '../../types/domain'
 import { Card, Character, Empty, Header, Loading } from '../../components/ui'
 import styles from './home.module.css'
+import { PendingResultReminder } from './PendingResultReminder'
 
 function Buddy({ interviewNear }: { interviewNear?: boolean }) {
   const [message, setMessage] = useState(0)
@@ -32,8 +33,9 @@ function CompanyStats({ companies }: { companies: Company[] }) {
 
   return (
     <div className={styles.stats}>
-      <Link to="/companies"><small>選考中</small><strong>{inProgress} 社</strong></Link>
-      <Link to="/companies"><small>内定</small><strong>{offered} 社</strong></Link>
+      <Link className={styles.totalStat} to="/companies"><small>登録企業</small><strong>{companies.length} 社</strong></Link>
+      <Link to="/companies?status=in_progress"><small>選考中</small><strong>{inProgress} 社</strong></Link>
+      <Link to="/companies?status=offered"><small>内定</small><strong>{offered} 社</strong></Link>
     </div>
   )
 }
@@ -80,22 +82,33 @@ export function HomePage() {
   return (
     <>
       <Header title={profile.data?.displayName ? 'こんにちは、' + profile.data.displayName + 'さん' : 'ホーム'} />
-      <Buddy interviewNear={interviewNear} />
-      {companies.data ? <CompanyStats companies={companies.data} /> : <Loading error={companies.error} retry={companies.refresh} />}
-      <div className={styles.heading}>
-        <h2>直近の予定</h2>
-        <Link to="/calendar">すべて見る ›</Link>
+      <PendingResultReminder onSaved={companies.refresh} />
+      <div className={styles.dashboardTop}>
+        <div className={styles.buddyPanel}><Buddy interviewNear={interviewNear} /></div>
+        <div className={styles.statsPanel}>
+          {companies.data ? <CompanyStats companies={companies.data} /> : <Loading error={companies.error} retry={companies.refresh} />}
+        </div>
       </div>
-      <Card>
-        {schedules.data ? <UpcomingSchedules schedules={schedules.data} /> : <Loading error={schedules.error} retry={schedules.refresh} />}
-      </Card>
-      <div className={styles.heading}>
-        <h2>選考状況</h2>
-        <Link to="/companies">企業一覧 ›</Link>
+      <div className={styles.dashboardGrid}>
+        <section className={styles.panel}>
+          <div className={styles.heading}>
+            <h2>直近の予定</h2>
+            <Link to="/calendar">すべて見る ›</Link>
+          </div>
+          <Card>
+            {schedules.data ? <UpcomingSchedules schedules={schedules.data} /> : <Loading error={schedules.error} retry={schedules.refresh} />}
+          </Card>
+        </section>
+        <section className={styles.panel}>
+          <div className={styles.heading}>
+            <h2>選考状況</h2>
+            <Link to="/companies">企業一覧 ›</Link>
+          </div>
+          <Card>
+            {companies.data ? <ApplicationOverview companies={companies.data} /> : <Loading error={companies.error} retry={companies.refresh} />}
+          </Card>
+        </section>
       </div>
-      <Card>
-        {companies.data ? <ApplicationOverview companies={companies.data} /> : <Loading error={companies.error} retry={companies.refresh} />}
-      </Card>
     </>
   )
 }

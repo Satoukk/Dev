@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
+import { readFileSync } from 'node:fs'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { resolve } from 'node:path'
+
+const frontend = fileURLToPath(new URL('../../frontend/', import.meta.url))
+const requireFrontend = createRequire(resolve(frontend, 'package.json'))
+const { createServer } = await import(pathToFileURL(requireFrontend.resolve('vite')).href)
+const { chromium } = requireFrontend(process.env.DEVPATH_PLAYWRIGHT_PATH || 'playwright')
+const mockApi = readFileSync(new URL('./mockApi.mjs', import.meta.url), 'utf8')
+
+// 本物のApp/各ページ/CSSをViteで動かし、認証と通信だけをテスト用に置き換える。
+const mocks = {
+  name: 'devpath-browser-fixtures',
+  enforce: 'pre',
+  resolveId(source) {
+    if (source === './features/auth/AuthProvider') return '\0devpath:test-auth'
+    if (source.endsWith('/lib/api')) return '\0devpath:test-api'
+    if (source.endsWith('/lib/firebase')) return '\0devpath:test-firebase'
+  },
+  load(id) {
+    if (id === '\0devpath:test-api') return mockApi
+    if (id === '\0devpath:test-firebase') return 'export const auth = { currentUser: null }'
+    if (id === '\0devpath:test-auth') return `
+      import { createElement } from 'react'
+      import { AuthContext } from '/src/features/auth/authContext.ts'
+      export function AuthProvider({ children }) {
+        return createElement(AuthContext.Provider, {
+          value: { user: { uid: 'fixture', emailVerified: true }, ready: true, loading: false, error: '', retry() {} }
+        }, children)
+      }
+    `
+  },
+}
+
+const server = await createServer({
+  root: frontend,
+  plugins: [mocks],
+  server: { host: '127.0.0.1', port: 0, open: false },
+})
+let browser
+try {
+  await server.listen()
+  const base = 'http://127.0.0.1:' + server.httpServer.address().port
+  browser = await chromium.launch({ headless: true })
+  const failures = []
+  const views = [
+    ['/', '選考結果は出ましたか？'],
+    ['/companies', 'DevPath株式会社'],
+    ['/companies/c1', '応募履歴'],
+    ['/companies/c1/edit', 'キャラクター・おへや'],
+    ['/companies/new', 'キャラクター・おへや'],
+    ['/companies/c1/applications/new', '応募名'],
+    ['/applications/a1', '一次面接'],
+    ['/calendar', '最終面接・開発チームとの情報交換'],
+    ['/rooms', '第一志望'],
+    ['/settings', 'アプリ設定'],
+  ]
+  for (const width of [320, 390, 768, 899, 900, 1024, 1120, 1280, 1440, 1920, 2560]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } })
+    page.on('pageerror', error => failures.push(error.message))
+    for (const [path, expected] of views) {
+      await page.goto(base + path, { waitUntil: 'domcontentloaded' })
+      if (path === '/calendar') {
+        await page.getByRole('button', { name: new RegExp(expected) }).waitFor({ state: 'visible' })
+      } else {
+        await page.getByText(expected, { exact: false }).first().waitFor({ state: 'visible' })
+      }
+      const layout = await page.evaluate(() => {
+        const nav = document.querySelector('nav').getBoundingClientRect()
+        const main = document.querySelector('main')
+        return {
+          viewport: innerWidth,
+          pageWidth: document.documentElement.scrollWidth,
+          contentWidth: main.clientWidth,
+          contentScroll: main.scrollWidth,
+          mainLeft: main.getBoundingClientRect().left,
+          mainRight: main.getBoundingClientRect().right,
+          availableWidth: document.documentElement.clientWidth,
+          navRight: nav.right,
+          navBottom: nav.bottom,
+          viewportHeight: innerHeight,
+        }
+      })
+      assert.ok(layout.pageWidth <= width + 1, path + ' at ' + width + 'px: horizontal page overflow ' + JSON.stringify(layout))
+      assert.ok(layout.contentScroll <= layout.contentWidth + 1, path + ' at ' + width + 'px: horizontal content overflow ' + JSON.stringify(layout))
+      if (width >= 900) {
+        assert.ok(Math.abs(layout.mainLeft - layout.navRight) <= 2, path + ': desktop sidebar and main have a gap or overlap')
+        assert.ok(Math.abs(layout.mainRight - layout.availableWidth) <= 2, path + ' at ' + width + 'px: main does not fill the remaining viewport ' + JSON.stringify(layout))
+        assert.equal(await page.getByRole('navigation').getByRole('link', { name: '設定' }).isVisible(), true)
+      } else {
+        assert.ok(Math.abs(layout.navBottom - layout.viewportHeight) < 2, 'mobile bottom navigation moved')
+        assert.equal(await page.getByRole('navigation').getByRole('link', { name: '設定' }).isVisible(), false)
+      }
+      if (path === '/') {
+        if (width >= 900) await page.getByText('登録企業', { exact: true }).waitFor({ state: 'visible' })
+        assert.equal(await page.getByText('登録企業', { exact: true }).isVisible(), width >= 900)
+        if (width >= 900) {
+          const schedules = await page.getByRole('heading', { name: '直近の予定' }).boundingBox()
+          const applications = await page.getByRole('heading', { name: '選考状況' }).boundingBox()
+          assert.ok(Math.abs(schedules.y - applications.y) <= 2 && applications.x > schedules.x, 'desktop dashboard panels must be side by side')
+        }
+      }
+      if (path === '/companies') {
+        assert.equal(await page.getByText('企業名', { exact: true }).isVisible(), width >= 900)
+        assert.equal(await page.getByText('業界', { exact: true }).isVisible(), width >= 1200)
+        assert.equal(await page.getByText('職種', { exact: true }).isVisible(), width >= 1200)
+      }
+      if ((path.endsWith('/edit') || path === '/companies/new') && width >= 1200) {
+        const basic = await page.getByText('基本情報', { exact: true }).boundingBox()
+        const categories = await page.getByText('業界・職種', { exact: true }).boundingBox()
+        assert.ok(Math.abs(categories.y - basic.y) <= 2 && categories.x > basic.x, 'desktop company form sections must be side by side')
+      }
+      if (path === '/calendar') {
+        const preview = page.locator('[title="' + expected + '"]')
+        assert.equal(await preview.isVisible(), width >= 900, 'calendar event previews are desktop-only')
+        if (width >= 900) {
+          const cell = await page.getByRole('button', { name: /^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]+件$/ }).first().boundingBox()
+          assert.ok(cell.height >= 86, 'desktop calendar cell is too short')
+        }
+      }
+    }
+    console.log(width + 'px: ' + views.length + ' screens checked')
+    await page.close()
+  }
+
+  for (const [mode, button, label, message] of [
+    ['normal', '通過した', '通過として保存', '選考通過おめでとう！'],
+    ['static', '不合格だった', '不合格として保存', 'ここまでよくがんばったね。'],
+    ['disabled', '通過した', '通過として保存', null],
+    ['failure', '不合格だった', '不合格として保存', null],
+    ['conflict', '通過した', '通過として保存', null],
+  ]) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 900 } })
+    page.on('pageerror', error => failures.push(error.message))
+    await page.addInitScript(value => { globalThis.__devpathMode = value }, mode)
+    await page.goto(base + '/')
+    await page.getByRole('button', { name: 'まだ結果待ち' }).click()
+    await page.getByRole('button', { name: '再表示' }).click()
+    await page.getByRole('button', { name: button }).click()
+    await page.getByLabel('結果を確認しました').check()
+    await page.getByRole('button', { name: label }).click()
+    if (mode === 'failure') {
+      await page.getByRole('alert').filter({ hasText: 'テスト用の保存失敗' }).waitFor()
+      assert.equal(await page.getByRole('button', { name: label }).isEnabled(), true)
+    } else if (mode === 'conflict') {
+      await page.getByText('選考情報が変更されたため、最新の情報を読み込みました。').waitFor()
+    } else {
+      await page.getByRole('status').filter({ hasText: 'として保存しました。' }).waitFor()
+    }
+    if (message) {
+      const dialog = page.getByRole('dialog', { name: message })
+      await dialog.waitFor()
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({ state: 'hidden' })
+    } else {
+      assert.equal(await page.getByRole('dialog').count(), 0)
+    }
+    console.log('Home result flow: ' + mode)
+    await page.close()
+  }
+
+  assert.deepEqual(failures, [])
+} finally {
+  await browser?.close()
+  await server.close()
+}

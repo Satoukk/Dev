@@ -1,4 +1,4 @@
-import type { Application, Status, Step } from '../../types/domain'
+import type { Application, EmotionSave, Step } from '../../types/domain'
 
 export const resultLabels = { passed: '通過', offered: '内定', rejected: '不採用' } as const
 export type QuickResult = keyof typeof resultLabels
@@ -9,8 +9,8 @@ export type ResultChange =
   | { kind: 'step'; stepId: string | null; stepName: string; resultOn: string; correction: boolean }
 
 export type SavedResult =
-  | { kind: 'application'; application: Application }
-  | { kind: 'step'; step: Step }
+  | { kind: 'application'; application: EmotionSave<Application> }
+  | { kind: 'step'; step: EmotionSave<Step> }
 
 // 応募全体の状態と個々の選考の結果は別のAPIで更新する。
 export function resultRequest(applicationId: string, change: ResultChange) {
@@ -32,20 +32,6 @@ export function resultRequest(applicationId: string, change: ResultChange) {
     method: 'POST',
     data: { ...data, stepName: change.stepName },
   } as const
-}
-
-export function applicationEventMessage(previous: Status, saved: Status, correction: unknown) {
-  if (correction || previous !== 'in_progress' || saved === 'in_progress') return ''
-  return saved === 'offered' ? '内定おめでとう！' : '今日もおつかれさま。'
-}
-
-export function resultEventMessage(application: Application, change: ResultChange, saved: SavedResult) {
-  if (saved.kind === 'application') {
-    return applicationEventMessage(application.status, saved.application.status, change.correction)
-  }
-  return !change.correction && application.status === 'in_progress' && saved.step.result === 'passed'
-    ? '通過おめでとう！'
-    : ''
 }
 
 export function applicationSavedMessage(application: Application) {
@@ -72,4 +58,8 @@ export function selectPassTarget(steps: Step[], selectedId: string) {
   const pending = pendingSteps(steps)
   if (selectedId === NEW_STEP) return NEW_STEP
   return pending.find(step => step.id === selectedId)?.id ?? pending[0]?.id ?? NEW_STEP
+}
+
+export function savedEmotion(result: SavedResult) {
+  return result.kind === 'application' ? result.application.emotionEvent : result.step.emotionEvent
 }

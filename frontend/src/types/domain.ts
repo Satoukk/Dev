@@ -1,6 +1,8 @@
 export type Room = 'first_choice' | 'second_choice' | 'interested' | 'applied'
 export type Status = 'in_progress' | 'offered' | 'rejected' | 'withdrawn'
 export type Result = 'pending' | 'passed' | 'failed'
+export type EmotionEvent = 'passed' | 'offered' | 'rejected'
+export type EmotionSave<T> = T & { emotionEvent: EmotionEvent | null }
 export type ApplicationType = 'main' | 'internship' | 'other'
 export type EventType = 'interview' | 'info_session' | 'es_deadline' | 'other'
 
@@ -70,4 +72,14 @@ export interface Page<T> {
   page: number
   limit: number
   total: number
+}
+
+export interface PendingResult {
+  stepId: string
+  stepName: string
+  performedOn: string
+  applicationId: string
+  applicationLabel: string
+  companyName: string
+  characterId: string
 }

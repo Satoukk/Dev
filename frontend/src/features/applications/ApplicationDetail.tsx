@@ -4,12 +4,14 @@ import { Card, DeleteButton, Header, Loading, Overlay } from '../../components/u
 import { useResource } from '../../hooks/useResource'
 import { api } from '../../lib/api'
 import { applicationTypes, statuses } from '../../lib/constants'
-import type { Application, Company, Settings, Step } from '../../types/domain'
+import type { Application, Company, EmotionSave, Step } from '../../types/domain'
 import { ApplicationForm } from './ApplicationForm'
 import { ResultActions, ResultNotice } from './ResultActions'
-import { applicationEventMessage, applicationSavedMessage, resultEventMessage, resultSavedMessage } from './resultRules'
+import { applicationSavedMessage, resultSavedMessage, savedEmotion } from './resultRules'
 import type { ResultChange } from './resultRules'
 import { saveQuickResult } from './resultApi'
+import { loadEmotion } from './emotionApi'
+import type { EmotionPresentation } from './emotionPresentation'
 import { SelectionStepList } from './SelectionStepList'
 import { StepEditor } from './StepEditor'
 import styles from './applications.module.css'
@@ -41,30 +43,24 @@ export function ApplicationDetail() {
   const resource = useResource<Application>('/applications/' + id)
   const steps = useResource<Step[]>('/applications/' + id + '/steps')
   const company = useResource<Company>(resource.data ? '/companies/' + resource.data.companyId : null)
-  const settings = useResource<Settings>('/settings')
   const [editing, setEditing] = useState(false)
   const [selectedStep, setSelectedStep] = useState<Step | 'new' | null>(null)
-  const [effect, setEffect] = useState('')
+  const [effect, setEffect] = useState<EmotionPresentation | null>(null)
   const [resultMessage, setResultMessage] = useState('')
   const [resultSaving, setResultSaving] = useState(false)
 
   if (!resource.data) return <Loading error={resource.error} retry={resource.refresh} />
   const application = resource.data
 
-  function fireEvent(message: string, correction: unknown) {
-    if (settings.data?.eventsEnabled && !correction) setEffect(message)
-  }
-
   async function saveApplication(data: Record<string, unknown>) {
     setResultMessage('')
-    const saved = await api<Application>('/applications/' + id, 'PATCH', data)
+    const saved = await api<EmotionSave<Application>>('/applications/' + id, 'PATCH', data)
     setEditing(false)
     resource.refresh()
     if (saved.status !== application.status && (saved.status === 'offered' || saved.status === 'rejected')) {
       setResultMessage(applicationSavedMessage(saved))
     }
-    const message = applicationEventMessage(application.status, saved.status, data.correction)
-    if (message) fireEvent(message, data.correction)
+    setEffect(await loadEmotion(saved.emotionEvent))
   }
 
   async function saveResult(change: ResultChange) {
@@ -75,8 +71,7 @@ export function ApplicationDetail() {
       setResultMessage(resultSavedMessage(application, saved))
       resource.refresh()
       if (saved.kind === 'step') steps.refresh()
-      const message = resultEventMessage(application, change, saved)
-      if (message) fireEvent(message, change.correction)
+      setEffect(await loadEmotion(savedEmotion(saved)))
     } finally {
       setResultSaving(false)
     }
@@ -90,7 +85,7 @@ export function ApplicationDetail() {
       data.confirmRejection = true
     }
     setResultMessage('')
-    await api(
+    const saved = await api<EmotionSave<Step>>(
       selectedStep === 'new' ? '/applications/' + id + '/steps' : '/steps/' + selectedStep.id,
       selectedStep === 'new' ? 'POST' : 'PATCH',
       data,
@@ -98,9 +93,7 @@ export function ApplicationDetail() {
     setSelectedStep(null)
     steps.refresh()
     resource.refresh()
-    if (previous === 'pending' && data.result !== 'pending') {
-      fireEvent(data.result === 'passed' ? '通過おめでとう！' : 'よくがんばったね。', data.correction)
-    }
+    setEffect(await loadEmotion(saved.emotionEvent))
   }
 
   async function deleteStep() {
@@ -123,50 +116,56 @@ export function ApplicationDetail() {
         action={<button disabled={resultSaving} onClick={() => setEditing(!editing)}>{editing ? '閉じる' : '編集 ✎'}</button>}
       />
       <ResultNotice message={resultMessage} />
-      <Card>
-        <ApplicationInformation application={application} companyName={company.data?.name} />
-        {editing ? (
-          <ApplicationForm application={application} onSave={saveApplication} />
-        ) : !selectedStep && (
-          <ResultActions key={application.id} application={application} onSave={saveResult} />
-        )}
-      </Card>
-      <SelectionStepList
-        steps={steps.data}
-        error={steps.error}
-        retry={steps.refresh}
-        disabled={resultSaving}
-        onAdd={() => setSelectedStep('new')}
-        onEdit={setSelectedStep}
-      />
-      {selectedStep && (
+      <div className={styles.detailGrid + (selectedStep ? ' ' + styles.editingGrid : '')}>
         <Card>
-          <div className={styles.heading}>
-            <h2>{selectedStep === 'new' ? '選考登録' : '選考編集'}</h2>
-            <button onClick={() => setSelectedStep(null)}>閉じる</button>
-          </div>
-          <StepEditor
-            key={selectedStep === 'new' ? 'new' : selectedStep.id}
-            step={selectedStep === 'new' ? undefined : selectedStep}
-            onSave={saveStep}
-          />
-          {selectedStep !== 'new' && (
-            <DeleteButton message="選考記録を削除しますか？ 応募状態は変更されません。" action={deleteStep}>
-              選考を削除
-            </DeleteButton>
+          <ApplicationInformation application={application} companyName={company.data?.name} />
+          {editing ? (
+            <ApplicationForm application={application} onSave={saveApplication} />
+          ) : !selectedStep && (
+            <ResultActions key={application.id} application={application} onSave={saveResult} />
           )}
         </Card>
-      )}
+        <SelectionStepList
+          steps={steps.data}
+          error={steps.error}
+          retry={steps.refresh}
+          disabled={resultSaving}
+          onAdd={() => setSelectedStep('new')}
+          onEdit={setSelectedStep}
+        />
+        {selectedStep && (
+          <div className={styles.stepEditor}>
+            <Card>
+              <div className={styles.heading}>
+                <h2>{selectedStep === 'new' ? '選考登録' : '選考編集'}</h2>
+                <button onClick={() => setSelectedStep(null)}>閉じる</button>
+              </div>
+              <StepEditor
+                key={selectedStep === 'new' ? 'new' : selectedStep.id}
+                step={selectedStep === 'new' ? undefined : selectedStep}
+                onSave={saveStep}
+              />
+              {selectedStep !== 'new' && (
+                <DeleteButton message="選考記録を削除しますか？ 応募状態は変更されません。" action={deleteStep}>
+                  選考を削除
+                </DeleteButton>
+              )}
+            </Card>
+          </div>
+        )}
+      </div>
       <DeleteButton message="この応募と選考記録を削除しますか？ 予定は残ります。" action={deleteApplication} disabled={resultSaving}>
         応募を削除
       </DeleteButton>
       <p><Link to={'/companies/' + application.companyId}>企業詳細へ</Link></p>
       {effect && (
         <Overlay
-          message={effect}
+          message={effect.message}
+          description={effect.description}
+          kind={effect.kind}
           character={company.data?.characterId ?? 'chick'}
-          animate={settings.data?.animationsEnabled === true}
-          onClose={() => setEffect('')}
+          animate={effect.animate}
+          onClose={() => setEffect(null)}
         />
       )}
     </>
