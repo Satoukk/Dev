@@ -35,7 +35,7 @@ export function CompanyConditions({ companyId }: { companyId: string }) {
         setEditing(false)
         resource.refresh()
       }}><ConditionFields data={resource.data} /></Form>
-      : <><dl>{conditionsKeys.map(key => <ConditionRow key={key} field={key} data={resource.data} />)}</dl>
+      : <><dl>{conditionsKeys.map(key => <ConditionRow key={key} field={key} data={resource.data ?? null} />)}</dl>
         <button onClick={() => setEditing(true)}>採用条件を編集</button></>}
   </Card>
 }

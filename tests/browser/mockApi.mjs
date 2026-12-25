@@ -21,6 +21,8 @@ const schedule = {
   id: 'e1', companyId: 'c1', applicationId: 'a1', title: '最終面接・開発チームとの情報交換',
   eventType: 'interview', scheduledOn: today, startTime: '10:00', endTime: '11:00', memo: null,
 }
+const tasks = [{ id:'t1',companyId:'c1',applicationId:'a1',companyName,title:'ESを準備する',dueOn:today,memo:null,completedAt:null }]
+const steps = [step]
 const settings = { eventsEnabled: mode !== 'disabled', animationsEnabled: mode !== 'static' }
 const profile = { id: 'fixture', displayName: 'テストユーザー', graduationYear: 2028 }
 
@@ -42,7 +44,7 @@ export async function api(path, method = 'GET', data) {
     }
     if (path === '/reflections') return []
     if (path === '/reminders') return { enabled: true, tasks: [], schedules: [] }
-    if (path === '/tasks') return [{ id:'t1',companyId:'c1',applicationId:'a1',companyName,title:'ESを準備する',dueOn:today,memo:null,completedAt:null }]
+    if (path === '/tasks') return tasks.map(task => ({...task}))
     if (path === '/companies/c1/conditions') return null
     if (path === '/applications/a1/schedules') return [schedule]
     if (path.startsWith('/records/interviews?')) return [{ ...step, companyName, companyId:'c1', applicationLabel:application.applicationLabel }]
@@ -53,8 +55,24 @@ export async function api(path, method = 'GET', data) {
     if (path === '/companies/c1') return company
     if (path === '/companies/c1/applications') return [application]
     if (path === '/applications/a1') return application
-    if (path === '/applications/a1/steps') return [step]
+    if (path === '/applications/a1/steps') return steps.map(item=>({...item}))
     if (path.startsWith('/schedules?')) return [schedule]
+  }
+  if (path === '/tasks' && method === 'POST') {
+    const task = { id:'t'+(tasks.length+1), ...data, completedAt:null }
+    tasks.push(task)
+    return task
+  }
+  if (path === '/tasks/t1' && method === 'PATCH') {
+    tasks[0].completedAt = data.completed ? today : null
+    return {...tasks[0]}
+  }
+  if (path === '/schedules/e1/selection' && method === 'POST') {
+    if (data.confirmed !== true || !data.stepName) throw new Error('実施確認と選考名が必要です')
+    const created = { ...step, id:'s2', stepName:data.stepName, performedOn:today, scheduleId:schedule.id, sortOrder:2, questionsText:null, answersText:null, memo:null }
+    steps.push(created)
+    schedule.selectionStepId=created.id
+    return created
   }
   if (path === '/steps/s1' && method === 'PATCH') {
     if (mode === 'failure') throw new ApiError(500, 'TEST_FAILURE', 'テスト用の保存失敗')
