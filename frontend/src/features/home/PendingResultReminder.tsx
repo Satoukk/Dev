@@ -21,37 +21,39 @@ function ResultQuestion({ target, count, onSave, onDefer }: {
 
   return (
     <Card>
-      <div className={styles.heading}>
-        <h2>選考結果は出ましたか？</h2>
-        <span className={styles.count}>{count}件</span>
-      </div>
-      <div className={styles.target}>
-        <Character id={target.characterId} size={56} />
-        <div>
-          <Link to={'/applications/' + target.applicationId}><strong>{target.companyName}</strong></Link>
-          <p>{target.applicationLabel} / {target.stepName}</p>
-          <small>実施日：{target.performedOn}</small>
+      <div className={styles.question}>
+        <div className={styles.heading}>
+          <h2>選考結果は出ましたか？</h2>
+          <span className={styles.count}>{count}件</span>
         </div>
-      </div>
-      {choice === null ? (
-        <div className={styles.actions}>
-          <button className={styles.pass} type="button" onClick={() => setChoice('passed')}>通過した</button>
-          <button className={styles.fail} type="button" onClick={() => setChoice('failed')}>不合格だった</button>
-          <button type="button" onClick={onDefer}>まだ結果待ち</button>
+        <div className={styles.target}>
+          <Character id={target.characterId} size={56} />
+          <div>
+            <Link to={'/applications/' + target.applicationId}><strong>{target.companyName}</strong></Link>
+            <p>{target.applicationLabel} / {target.stepName}</p>
+            <small>実施日：{target.performedOn}</small>
+          </div>
         </div>
-      ) : (
-        <Form label={choice === 'passed' ? '通過として保存' : '不合格として保存'}
-          onCancel={() => setChoice(null)}
-          onSave={form => onSave(choice, String(form.get('resultOn') ?? ''))}>
-          <p>{choice === 'passed'
-            ? 'この選考を通過にします。応募は選考中のままです。'
-            : 'この選考を不合格にし、応募全体も不採用に変更します。'}</p>
-          <Field label="結果判明日 *">
-            <input name="resultOn" type="date" required min={target.performedOn} max={today()} defaultValue={today()} />
-          </Field>
-          <label><input name="confirm" type="checkbox" required /> 結果を確認しました</label>
-        </Form>
-      )}
+        {choice === null ? (
+          <div className={styles.actions}>
+            <button className={styles.pass} type="button" onClick={() => setChoice('passed')}>通過した</button>
+            <button className={styles.fail} type="button" onClick={() => setChoice('failed')}>不合格だった</button>
+            <button type="button" onClick={onDefer}>まだ結果待ち</button>
+          </div>
+        ) : (
+          <Form label={choice === 'passed' ? '通過として保存' : '不合格として保存'}
+            onCancel={() => setChoice(null)}
+            onSave={form => onSave(choice, String(form.get('resultOn') ?? ''))}>
+            <p>{choice === 'passed'
+              ? 'この選考を通過にします。応募は選考中のままです。'
+              : 'この選考を不合格にし、応募全体も不採用に変更します。'}</p>
+            <Field label="結果判明日 *">
+              <input name="resultOn" type="date" required min={target.performedOn} max={today()} defaultValue={today()} />
+            </Field>
+            <label><input name="confirm" type="checkbox" required /> 結果を確認しました</label>
+          </Form>
+        )}
+      </div>
     </Card>
   )
 }

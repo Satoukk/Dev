@@ -33,16 +33,26 @@ function MonthGrid({ month, day, end, schedules, onDayChange, onMonthChange }: {
         {Array.from({ length: offset }, (_, index) => <span key={'empty' + index} />)}
         {Array.from({ length: count }, (_, index) => {
           const date = shiftDate(month, index)
-          const eventCount = schedules?.filter(schedule => schedule.scheduledOn === date).length ?? 0
+          const daySchedules = schedules?.filter(schedule => schedule.scheduledOn === date) ?? []
+          const eventCount = daySchedules.length
           return (
             <button
               key={date}
-              className={date === day ? styles.active : ''}
+              className={styles.dateCell + (date === day ? ' ' + styles.active : '')}
               aria-label={date + ' ' + eventCount + '件'}
               aria-pressed={date === day}
               onClick={() => onDayChange(date)}
             >
-              {index + 1}<small>{eventCount ? '●' : ''}</small>
+              <span className={styles.dateNumber}>{index + 1}</span>
+              <small className={styles.mobileDot}>{eventCount ? '●' : ''}</small>
+              <span className={styles.dateEvents} aria-hidden="true">
+                {daySchedules.slice(0, 2).map(schedule => (
+                  <span key={schedule.id} className={styles.dateEvent} title={schedule.title}>
+                    {schedule.startTime ? schedule.startTime + ' ' : ''}{schedule.title}
+                  </span>
+                ))}
+                {eventCount > 2 && <span className={styles.moreEvents}>＋{eventCount - 2}件</span>}
+              </span>
             </button>
           )
         })}

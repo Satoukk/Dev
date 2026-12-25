@@ -13,7 +13,7 @@
   margin-top:10px
 }
 
-.grid span {
+.grid > span {
   font-size:.8rem;
   color:#89717d;
   padding:8px 0
@@ -101,19 +101,98 @@
   overflow-wrap: anywhere;
 }
 
-@media (min-width: 1200px) {
-  .workspace {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    gap: 24px;
-    align-items: start;
-  }
 
+.dateEvents {
+  display: none;
+}
+
+@media (min-width: 900px) {
   .monthPanel > section {
     margin-top: 0;
   }
 
-  .grid button {
-    min-height: 68px;
+  .grid {
+    gap: 6px;
+    margin-top: 16px;
+  }
+
+  .grid .dateCell {
+    min-width: 0;
+    min-height: clamp(86px, 11vh, 132px);
+    align-items: stretch;
+    justify-content: flex-start;
+    padding: 10px 7px;
+    border: 1px solid #ecdde3;
+    text-align: left;
+    background: #fff;
+    overflow: hidden;
+  }
+
+  .dateNumber {
+    align-self: flex-start;
+    font-weight: 700;
+  }
+
+  .grid .mobileDot {
+    display: none;
+  }
+
+  .grid .dateCell.active {
+    background: #fff2f7;
+    color: #9d3155;
+    border: 2px solid #cf5579;
+    padding: 9px 6px;
+  }
+
+  .dateEvents {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+    min-width: 0;
+  }
+
+  .dateEvent {
+    padding: 3px 4px;
+    background: #f9e3ec;
+    border-radius: 4px;
+    color: #74324a;
+    font-size: .72rem;
+    line-height: 1.4;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .moreEvents {
+    font-size: .72rem;
+    color: #735c68;
+  }
+
+  .dayPanel {
+    min-width: 0;
+  }
+}
+
+@media (min-width: 1120px) {
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(230px, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .dayPanel .header {
+    min-height: 44px;
+  }
+}
+
+@media (min-width: 1500px) {
+  .workspace {
+    gap: 24px;
+  }
+
+  .grid {
+    gap: 8px;
   }
 }

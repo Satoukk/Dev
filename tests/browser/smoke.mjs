@@ -57,12 +57,16 @@ try {
     ['/rooms', '第一志望'],
     ['/settings', 'アプリ設定'],
   ]
-  for (const width of [320, 390, 768, 1024, 1280, 1440]) {
+  for (const width of [320, 390, 768, 899, 900, 1024, 1120, 1280, 1440, 1920, 2560]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } })
     page.on('pageerror', error => failures.push(error.message))
     for (const [path, expected] of views) {
       await page.goto(base + path, { waitUntil: 'domcontentloaded' })
-      await page.getByText(expected, { exact: false }).first().waitFor({ state: 'visible' })
+      if (path === '/calendar') {
+        await page.getByRole('button', { name: new RegExp(expected) }).waitFor({ state: 'visible' })
+      } else {
+        await page.getByText(expected, { exact: false }).first().waitFor({ state: 'visible' })
+      }
       const layout = await page.evaluate(() => {
         const nav = document.querySelector('nav').getBoundingClientRect()
         const main = document.querySelector('main')
@@ -72,6 +76,8 @@ try {
           contentWidth: main.clientWidth,
           contentScroll: main.scrollWidth,
           mainLeft: main.getBoundingClientRect().left,
+          mainRight: main.getBoundingClientRect().right,
+          availableWidth: document.documentElement.clientWidth,
           navRight: nav.right,
           navBottom: nav.bottom,
           viewportHeight: innerHeight,
@@ -79,12 +85,40 @@ try {
       })
       assert.ok(layout.pageWidth <= width + 1, path + ' at ' + width + 'px: horizontal page overflow ' + JSON.stringify(layout))
       assert.ok(layout.contentScroll <= layout.contentWidth + 1, path + ' at ' + width + 'px: horizontal content overflow ' + JSON.stringify(layout))
-      if (width >= 1024) {
-        assert.ok(layout.mainLeft >= layout.navRight - 1, 'desktop sidebar overlaps main content')
+      if (width >= 900) {
+        assert.ok(Math.abs(layout.mainLeft - layout.navRight) <= 2, path + ': desktop sidebar and main have a gap or overlap')
+        assert.ok(Math.abs(layout.mainRight - layout.availableWidth) <= 2, path + ' at ' + width + 'px: main does not fill the remaining viewport ' + JSON.stringify(layout))
         assert.equal(await page.getByRole('navigation').getByRole('link', { name: '設定' }).isVisible(), true)
       } else {
         assert.ok(Math.abs(layout.navBottom - layout.viewportHeight) < 2, 'mobile bottom navigation moved')
         assert.equal(await page.getByRole('navigation').getByRole('link', { name: '設定' }).isVisible(), false)
+      }
+      if (path === '/') {
+        if (width >= 900) await page.getByText('登録企業', { exact: true }).waitFor({ state: 'visible' })
+        assert.equal(await page.getByText('登録企業', { exact: true }).isVisible(), width >= 900)
+        if (width >= 900) {
+          const schedules = await page.getByRole('heading', { name: '直近の予定' }).boundingBox()
+          const applications = await page.getByRole('heading', { name: '選考状況' }).boundingBox()
+          assert.ok(Math.abs(schedules.y - applications.y) <= 2 && applications.x > schedules.x, 'desktop dashboard panels must be side by side')
+        }
+      }
+      if (path === '/companies') {
+        assert.equal(await page.getByText('企業名', { exact: true }).isVisible(), width >= 900)
+        assert.equal(await page.getByText('業界', { exact: true }).isVisible(), width >= 1200)
+        assert.equal(await page.getByText('職種', { exact: true }).isVisible(), width >= 1200)
+      }
+      if ((path.endsWith('/edit') || path === '/companies/new') && width >= 1200) {
+        const basic = await page.getByText('基本情報', { exact: true }).boundingBox()
+        const categories = await page.getByText('業界・職種', { exact: true }).boundingBox()
+        assert.ok(Math.abs(categories.y - basic.y) <= 2 && categories.x > basic.x, 'desktop company form sections must be side by side')
+      }
+      if (path === '/calendar') {
+        const preview = page.locator('[title="' + expected + '"]')
+        assert.equal(await preview.isVisible(), width >= 900, 'calendar event previews are desktop-only')
+        if (width >= 900) {
+          const cell = await page.getByRole('button', { name: /^\\d{4}-\\d{2}-\\d{2} \\d+件$/ }).first().boundingBox()
+          assert.ok(cell.height >= 86, 'desktop calendar cell is too short')
+        }
       }
     }
     console.log(width + 'px: ' + views.length + ' screens checked')

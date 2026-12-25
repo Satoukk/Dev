@@ -142,3 +142,57 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+.editorForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .editorForm > fieldset {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
+
+  .basicSection .fields, .classificationSection .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .appearanceSection, .memoSection, .applicationSection,
+  .editorForm > fieldset > :last-child {
+    grid-column: 1 / -1;
+  }
+
+  .basicSection, .classificationSection {
+    align-self: stretch;
+  }
+}
+
+@media (min-width: 1500px) {
+  .appearanceSection, .memoSection {
+    grid-column: auto;
+    align-self: stretch;
+  }
+
+  .appearanceSection .presentation {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .appearanceSection .roomGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .memoSection .memo {
+    min-height: 330px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .basicSection .fields, .classificationSection .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

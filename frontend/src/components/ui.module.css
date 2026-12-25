@@ -174,13 +174,13 @@
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 900px) {
   .heading {
     margin-bottom: 24px;
   }
 
   .heading h1 {
-    font-size: 1.65rem;
+    font-size: 1.85rem;
   }
 
   .card {

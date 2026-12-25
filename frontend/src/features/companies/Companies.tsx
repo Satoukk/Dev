@@ -80,9 +80,19 @@ export function Companies() {
             <>
               <p className={styles.meta}>{data.total} 社</p>
               <Card>
-                {data.items.length ? data.items.map(company => (
-                  <CompanyRow key={company.id} company={company} />
-                )) : (
+                {data.items.length ? (
+                  <div className={styles.companyList}>
+                    <div className={styles.listHeader} aria-hidden="true">
+                      <span>企業名</span>
+                      <span className={styles.desktopCategory}>業界</span>
+                      <span className={styles.desktopCategory}>職種</span>
+                      <span>おへや</span>
+                      <span>応募状態</span>
+                      <span />
+                    </div>
+                    {data.items.map(company => <CompanyRow key={company.id} company={company} />)}
+                  </div>
+                ) : (
                   <Empty>{hasFilters ? '条件に一致する企業がありません。' : '企業がありません。登録してみましょう。'}</Empty>
                 )}
               </Card>

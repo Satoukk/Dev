@@ -116,7 +116,7 @@ export function ApplicationDetail() {
         action={<button disabled={resultSaving} onClick={() => setEditing(!editing)}>{editing ? '閉じる' : '編集 ✎'}</button>}
       />
       <ResultNotice message={resultMessage} />
-      <div className={styles.detailGrid}>
+      <div className={styles.detailGrid + (selectedStep ? ' ' + styles.editingGrid : '')}>
         <Card>
           <ApplicationInformation application={application} companyName={company.data?.name} />
           {editing ? (
@@ -133,25 +133,27 @@ export function ApplicationDetail() {
           onAdd={() => setSelectedStep('new')}
           onEdit={setSelectedStep}
         />
-      </div>
-      {selectedStep && (
-        <Card>
-          <div className={styles.heading}>
-            <h2>{selectedStep === 'new' ? '選考登録' : '選考編集'}</h2>
-            <button onClick={() => setSelectedStep(null)}>閉じる</button>
+        {selectedStep && (
+          <div className={styles.stepEditor}>
+            <Card>
+              <div className={styles.heading}>
+                <h2>{selectedStep === 'new' ? '選考登録' : '選考編集'}</h2>
+                <button onClick={() => setSelectedStep(null)}>閉じる</button>
+              </div>
+              <StepEditor
+                key={selectedStep === 'new' ? 'new' : selectedStep.id}
+                step={selectedStep === 'new' ? undefined : selectedStep}
+                onSave={saveStep}
+              />
+              {selectedStep !== 'new' && (
+                <DeleteButton message="選考記録を削除しますか？ 応募状態は変更されません。" action={deleteStep}>
+                  選考を削除
+                </DeleteButton>
+              )}
+            </Card>
           </div>
-          <StepEditor
-            key={selectedStep === 'new' ? 'new' : selectedStep.id}
-            step={selectedStep === 'new' ? undefined : selectedStep}
-            onSave={saveStep}
-          />
-          {selectedStep !== 'new' && (
-            <DeleteButton message="選考記録を削除しますか？ 応募状態は変更されません。" action={deleteStep}>
-              選考を削除
-            </DeleteButton>
-          )}
-        </Card>
-      )}
+        )}
+      </div>
       <DeleteButton message="この応募と選考記録を削除しますか？ 予定は残ります。" action={deleteApplication} disabled={resultSaving}>
         応募を削除
       </DeleteButton>

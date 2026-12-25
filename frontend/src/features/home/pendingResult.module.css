@@ -75,3 +75,20 @@
   color: #735c68;
   font-size: .9rem;
 }
+
+@media (min-width: 1200px) {
+  .question {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 12px 24px;
+    align-items: center;
+  }
+
+  .question > .heading {
+    grid-column: 1 / -1;
+  }
+
+  .question > .target {
+    margin: 0;
+  }
+}

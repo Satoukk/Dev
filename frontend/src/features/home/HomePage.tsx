@@ -33,6 +33,7 @@ function CompanyStats({ companies }: { companies: Company[] }) {
 
   return (
     <div className={styles.stats}>
+      <Link className={styles.totalStat} to="/companies"><small>登録企業</small><strong>{companies.length} 社</strong></Link>
       <Link to="/companies?status=in_progress"><small>選考中</small><strong>{inProgress} 社</strong></Link>
       <Link to="/companies?status=offered"><small>内定</small><strong>{offered} 社</strong></Link>
     </div>
@@ -83,8 +84,10 @@ export function HomePage() {
       <Header title={profile.data?.displayName ? 'こんにちは、' + profile.data.displayName + 'さん' : 'ホーム'} />
       <PendingResultReminder onSaved={companies.refresh} />
       <div className={styles.dashboardTop}>
-        <Buddy interviewNear={interviewNear} />
-        {companies.data ? <CompanyStats companies={companies.data} /> : <Loading error={companies.error} retry={companies.refresh} />}
+        <div className={styles.buddyPanel}><Buddy interviewNear={interviewNear} /></div>
+        <div className={styles.statsPanel}>
+          {companies.data ? <CompanyStats companies={companies.data} /> : <Loading error={companies.error} retry={companies.refresh} />}
+        </div>
       </div>
       <div className={styles.dashboardGrid}>
         <section className={styles.panel}>
