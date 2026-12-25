@@ -116,7 +116,7 @@ try {
         const preview = page.locator('[title="' + expected + '"]')
         assert.equal(await preview.isVisible(), width >= 900, 'calendar event previews are desktop-only')
         if (width >= 900) {
-          const cell = await page.getByRole('button', { name: /^\\d{4}-\\d{2}-\\d{2} \\d+件$/ }).first().boundingBox()
+          const cell = await page.getByRole('button', { name: /^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]+件$/ }).first().boundingBox()
           assert.ok(cell.height >= 86, 'desktop calendar cell is too short')
         }
       }
