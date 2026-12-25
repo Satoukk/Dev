@@ -7,9 +7,11 @@ interface FormProps {
   onSave: (data: FormData) => Promise<unknown>
   label?: string
   className?: string
+  onCancel?: () => void
+  onChange?: () => void
 }
 
-export function Form({ children, onSave, label = '保存する', className }: FormProps) {
+export function Form({ children, onSave, label = '保存する', className, onCancel, onChange }: FormProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const lock = useRef(false)
@@ -32,10 +34,17 @@ export function Form({ children, onSave, label = '保存する', className }: Fo
   }
 
   return (
-    <form onSubmit={submit} className={className ?? styles.form}>
+    <form onSubmit={submit} onChange={onChange} className={className ?? styles.form}>
       <fieldset disabled={busy} className={styles.fieldset}>
         {children}
-        <button className={styles.primary} type="submit">{busy ? '処理中…' : label}</button>
+        {onCancel ? (
+          <div className={styles.formActions}>
+            <button className={styles.cancel} type="button" onClick={onCancel}>キャンセル</button>
+            <button className={styles.primary} type="submit">{busy ? '処理中…' : label}</button>
+          </div>
+        ) : (
+          <button className={styles.primary} type="submit">{busy ? '処理中…' : label}</button>
+        )}
       </fieldset>
       {error && <p role="alert" className={styles.notice}>{error}</p>}
     </form>

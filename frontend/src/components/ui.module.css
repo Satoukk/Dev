@@ -116,3 +116,27 @@
   margin-top:12px;
   width:100%
 }
+
+.formActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  border-top: 1px solid #eedce3;
+  padding-top: 16px;
+}
+
+.formActions button {
+  min-height: 48px;
+}
+
+.cancel {
+  border-radius: 24px;
+  padding: 12px 18px;
+  font-weight: 700;
+}
+
+@media (min-width: 440px) {
+  .formActions {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  }
+}
