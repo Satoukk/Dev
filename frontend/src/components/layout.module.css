@@ -72,3 +72,97 @@
     padding:28px 48px 110px
   }
 }
+
+/* スマートフォンは従来の下部ナビ、PCは固定幅のサイドナビ。 */
+.nav .desktopSettings {
+  display: none;
+}
+
+.main {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .shell {
+    display: grid;
+    grid-template-columns: 224px minmax(0, 1fr);
+    grid-template-rows: 72px 1fr;
+    max-width: none;
+    border: 0;
+    background: linear-gradient(to right, #fff 224px, #fff9fb 224px);
+  }
+
+  .top {
+    grid-column: 1;
+    grid-row: 1;
+    top: 0;
+    height: 72px;
+    background: #fff;
+    border-right: 1px solid #eedce3;
+    padding: 16px 22px;
+    backdrop-filter: none;
+  }
+
+  .gear {
+    display: none;
+  }
+
+  .nav {
+    position: sticky;
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    top: 72px;
+    bottom: auto;
+    left: auto;
+    transform: none;
+    width: 100%;
+    height: calc(100dvh - 72px);
+    overflow-y: auto;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    border: 0;
+    border-right: 1px solid #eedce3;
+    padding: 24px 14px;
+  }
+
+  .nav a, .nav .desktopSettings {
+    display: flex;
+    flex: none;
+    min-height: 52px;
+    gap: 12px;
+    flex-direction: row;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: .95rem;
+    text-decoration: none;
+  }
+
+  .nav a span {
+    width: 24px;
+    text-align: center;
+  }
+
+  .nav a:hover {
+    background: #fff2f7;
+  }
+
+  .nav .active {
+    background: #fce2eb;
+    color: #9d3155;
+  }
+
+  .nav .desktopSettings {
+    margin-top: auto;
+  }
+
+  .main {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    width: 100%;
+    max-width: 1360px;
+    margin-inline: auto;
+    padding: 32px clamp(24px, 3vw, 48px) 48px;
+  }
+}

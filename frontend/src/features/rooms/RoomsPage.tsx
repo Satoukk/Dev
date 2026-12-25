@@ -36,10 +36,12 @@ export function RoomsPage() {
       <p>企業を4つのおへやに分けて整理しよう。</p>
       {companies ? (
         <>
-          {Object.entries(rooms).map(([id, label], index) => (
-            <RoomCard key={id} id={id} label={label} index={index}
-              companies={companies.filter(company => company.roomCode === id)} />
-          ))}
+          <div className={styles.roomGrid}>
+            {Object.entries(rooms).map(([id, label], index) => (
+              <RoomCard key={id} id={id} label={label} index={index}
+                companies={companies.filter(company => company.roomCode === id)} />
+            ))}
+          </div>
           <Card>
             <Link to="/companies?room=unassigned">未所属の企業 ({companies.filter(company => !company.roomCode).length} 社) ›</Link>
           </Card>

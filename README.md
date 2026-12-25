@@ -30,9 +30,9 @@ http://localhost:8787 で同一Originの画面とAPIを起動。フロントを�
 - frontend/src/lib: Firebase、APIクライアント、定数
 - frontend/src/types: ドメイン型
 - frontend/public/characters: 仮のドット絵SVG
-- backend/src/routes: 24本の業務API
+- backend/src/routes: 業務API
 - backend/src/middleware: Firebaseトークン・所有者認可の入口
-- backend/src/services: 退会再試行
+- backend/src/services: 業務ルール・退会再試行
 - backend/src/lib: 入力検証・DB補助・共通レスポンス
 - backend/migrations: 既存の7テーブルDDL
 
@@ -87,3 +87,26 @@ GitHub Actions に回帰テスト・フロントのビルド/Lint・バックエ
 - 企業登録・編集の職種と業界はドロップダウンから選択できる。任意項目のため「未選択」で空にできる。
 - 「その他」を選ぶと自由入力欄（100文字以内）を表示し、入力した文字列を保存する。既存の値が選択肢にない場合も自由入力欄に表示する。
 - 選択肢は frontend/src/features/companies/companyCategories.ts で管理する。APIの industry / jobType は従来どおり文字列または null で送信するため、DBマイグレーションは不要。
+
+### 感情イベント・ホームの選考結果確認（Issue #6 / #9）
+
+- ホームではログイン中のユーザーの、実施日が今日以前（日本時間）の結果待ち選考を確認する。選考ステップに実施日を登録しておく。カレンダーに予定を登録しただけでは実施済みとみなさない。
+- 「通過した」「不合格だった」から結果日と内容を確認して保存する。「まだ結果待ち」は今回のホーム表示で保留するだけで、DBは更新しない。
+- 通過は選考ステップだけを変更し、不合格は選考と親応募の不採用を同じD1バッチで更新する。選考や応募が他の操作で変更された場合は競合として扱う。
+- GET /api/v1/applications/pending-results が確認対象を返す。選考・応募の保存APIは、DB上で実際に結果が変わった場合に emotionEvent（passed / offered / rejected / null）を返す。訂正や再保存には演出を返さない。
+- 画面では保存後に最新の設定を取得し、感情イベントOFFなら非表示、アニメーションOFFや端末のモーション軽減設定なら静止表示にする。設定取得の失敗で保存自体を失敗扱いにしない。
+- DBマイグレーションの追加は不要。
+
+### PC・スマートフォンの表示（Issue #7）
+
+- 1024px以上では左サイドナビ、1200px以上ではホーム・企業一覧/詳細・応募詳細・カレンダー・設定の複数カラムを表示する。1024px未満は下部ナビを維持する。
+- GitHub Actionsでは認証とAPIのみを架空データに差し替えたブラウザースモークテストを実行する。実際のReact画面を320〜1440pxの6画面幅で確認する。本番のFirebase/D1への接続は不要。
+- ローカルでブラウザー確認する場合（Node.js 24）：
+  ```sh
+  cd frontend
+  npm ci
+  npm install --no-save --package-lock=false playwright@1.51.1
+  npx playwright install chromium
+  cd ..
+  node tests/browser/smoke.mjs
+  ```

@@ -36,3 +36,28 @@
   flex-wrap:wrap;
   gap:3px
 }
+
+.room > div {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .roomGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .room {
+    min-height: 142px;
+    margin: 0;
+    flex-wrap: wrap;
+  }
+}
+
+@media (min-width: 1200px) {
+  .room {
+    padding: 24px;
+    min-height: 160px;
+  }
+}

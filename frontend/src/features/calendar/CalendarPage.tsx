@@ -100,21 +100,27 @@ export function CalendarPage() {
   return (
     <>
       <Header title="カレンダー" />
-      <MonthGrid
-        month={month}
-        day={day}
-        end={end}
-        schedules={schedules.data}
-        onDayChange={setDay}
-        onMonthChange={changeMonth}
-      />
-      <div className={styles.header}>
-        <h2>{day} の予定</h2>
-        <button onClick={() => setEditor('new')}>＋ 登録</button>
+      <div className={styles.workspace}>
+        <div className={styles.monthPanel}>
+          <MonthGrid
+            month={month}
+            day={day}
+            end={end}
+            schedules={schedules.data}
+            onDayChange={setDay}
+            onMonthChange={changeMonth}
+          />
+        </div>
+        <section className={styles.dayPanel}>
+          <div className={styles.header}>
+            <h2>{day} の予定</h2>
+            <button onClick={() => setEditor('new')}>＋ 登録</button>
+          </div>
+          {schedules.data ? (
+            <DayEvents schedules={schedules.data.filter(schedule => schedule.scheduledOn === day)} onEdit={setEditor} />
+          ) : <Loading error={schedules.error} retry={schedules.refresh} />}
+        </section>
       </div>
-      {schedules.data ? (
-        <DayEvents schedules={schedules.data.filter(schedule => schedule.scheduledOn === day)} onEdit={setEditor} />
-      ) : <Loading error={schedules.error} retry={schedules.refresh} />}
       {editor && (
         <ScheduleEditor
           key={editor === 'new' ? 'new' : editor.id}

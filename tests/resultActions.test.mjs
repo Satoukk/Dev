@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
-import { NEW_STEP, applicationEventMessage, applicationSavedMessage, pendingSteps, resultEventMessage, resultRequest, resultSavedMessage, selectApplicationTarget, selectPassTarget } from '../frontend/src/features/applications/resultRules.ts'
+import { NEW_STEP, applicationSavedMessage, pendingSteps, resultRequest, resultSavedMessage, savedEmotion, selectApplicationTarget, selectPassTarget } from '../frontend/src/features/applications/resultRules.ts'
 import { companyListQueries } from '../backend/src/repositories/companyList.ts'
 import { today, now } from '../backend/src/lib/dates.ts'
 
@@ -216,19 +216,13 @@ test('結果待ちの選考のみを表示し、最新の結果待ちを初期�
   assert.equal(steps[0].id, 's1')
 })
 
-test('結果に応じた演出と保存メッセージを返し、訂正時は演出しない', () => {
+test('サーバーの演出結果と保存メッセージを返す', () => {
   const application = { status: 'in_progress', applicationLabel: '本選考', appliedOn: '2025-11-01' }
   const savedApplication = { ...application, status: 'offered', endedOn: '2025-11-03' }
-  const pass = { kind: 'step', stepId: 's2', stepName: '一次面接', resultOn: '2025-11-06', correction: false }
   const savedStep = { kind: 'step', step: { id: 's2', stepName: '一次面接', result: 'passed', resultOn: '2025-11-06' } }
-  assert.equal(applicationEventMessage('in_progress', 'offered', false), '内定おめでとう！')
-  assert.equal(applicationEventMessage('in_progress', 'rejected', false), '今日もおつかれさま。')
-  assert.equal(applicationEventMessage('in_progress', 'offered', true), '')
-  assert.equal(applicationEventMessage('rejected', 'offered', false), '')
-  assert.equal(applicationEventMessage('offered', 'offered', false), '')
-  assert.equal(resultEventMessage(application, pass, savedStep), '通過おめでとう！')
-  assert.equal(resultEventMessage(application, { ...pass, correction: true }, savedStep), '')
-  assert.equal(resultEventMessage({ ...application, status: 'rejected' }, pass, savedStep), '')
+  assert.equal(savedEmotion({ kind: 'application', application: { ...savedApplication, emotionEvent: 'offered' } }), 'offered')
+  assert.equal(savedEmotion({ kind: 'application', application: { ...savedApplication, emotionEvent: null } }), null)
+  assert.equal(savedEmotion({ ...savedStep, step: { ...savedStep.step, emotionEvent: 'passed' } }), 'passed')
   assert.match(applicationSavedMessage(savedApplication), /本選考.*内定.*2025-11-03/)
   assert.match(applicationSavedMessage({ ...savedApplication, status: 'rejected' }), /本選考.*不採用.*2025-11-03/)
   assert.match(resultSavedMessage(application, savedStep), /本選考.*一次面接.*通過.*2025-11-06/)

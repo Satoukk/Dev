@@ -88,3 +88,32 @@
   grid-template-columns:1fr 1fr;
   gap:10px
 }
+
+.workspace > * {
+  min-width: 0;
+}
+
+.header {
+  flex-wrap: wrap;
+}
+
+.event {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 1200px) {
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .monthPanel > section {
+    margin-top: 0;
+  }
+
+  .grid button {
+    min-height: 68px;
+  }
+}

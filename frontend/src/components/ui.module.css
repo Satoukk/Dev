@@ -140,3 +140,50 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
   }
 }
+
+.modal[data-kind=passed] {
+  background: #f4faee;
+  border: 1px solid #b3d6a4;
+}
+
+.modal[data-kind=offered] {
+  background: #fff5df;
+  border: 1px solid #f2ce89;
+}
+
+.modal[data-kind=rejected] {
+  background: #f4f5fb;
+  border: 1px solid #c6cae4;
+}
+
+.modal p {
+  line-height: 1.75;
+  margin: 12px 0;
+}
+
+.heading h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.heading > a, .heading > button {
+  flex-shrink: 0;
+}
+
+.card, .field {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .heading {
+    margin-bottom: 24px;
+  }
+
+  .heading h1 {
+    font-size: 1.65rem;
+  }
+
+  .card {
+    padding: 22px;
+  }
+}

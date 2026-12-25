@@ -114,3 +114,7 @@ small {
     scroll-behavior:auto!important
   }
 }
+
+h1, h2, h3 {
+  overflow-wrap: anywhere;
+}

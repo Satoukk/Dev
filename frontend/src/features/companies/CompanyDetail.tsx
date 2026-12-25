@@ -7,9 +7,11 @@ import { rooms, statuses } from '../../lib/constants'
 import type { Application, Company, Settings } from '../../types/domain'
 import { CompanyResultCard } from './CompanyResultCard'
 import { ResultNotice } from '../applications/ResultActions'
-import { resultEventMessage, resultSavedMessage } from '../applications/resultRules'
+import { resultSavedMessage, savedEmotion } from '../applications/resultRules'
 import type { ResultChange } from '../applications/resultRules'
 import { saveQuickResult } from '../applications/resultApi'
+import { loadEmotion } from '../applications/emotionApi'
+import type { EmotionPresentation } from '../applications/emotionPresentation'
 import styles from './companies.module.css'
 
 function CompanyInformation({ company }: { company: Company }) {
@@ -69,7 +71,7 @@ export function CompanyDetail() {
   const company = useResource<Company>('/companies/' + id)
   const applications = useResource<Application[]>('/companies/' + id + '/applications')
   const settings = useResource<Settings>('/settings')
-  const [effect, setEffect] = useState<{ kind: 'eat' | 'fly' | 'result'; message: string } | null>(null)
+  const [effect, setEffect] = useState<{ kind: 'eat' | 'fly'; message: string; animate: boolean } | EmotionPresentation | null>(null)
   const [selectedApplicationId, setSelectedApplicationId] = useState('')
   const [resultSaving, setResultSaving] = useState(false)
   const [resultMessage, setResultMessage] = useState('')
@@ -82,8 +84,7 @@ export function CompanyDetail() {
       setResultMessage(resultSavedMessage(application, saved))
       company.refresh()
       applications.refresh()
-      const message = resultEventMessage(application, change, saved)
-      if (settings.data?.eventsEnabled && message) setEffect({ kind: 'result', message })
+      setEffect(await loadEmotion(savedEmotion(saved)))
     } finally {
       setResultSaving(false)
     }
@@ -101,23 +102,29 @@ export function CompanyDetail() {
       <Header title="企業詳細" back="/companies" action={
         <Link to={'/companies/' + id + '/edit'}>編集 ✎</Link>
       } />
-      <CompanyInformation company={company.data} />
       <ResultNotice message={resultMessage} />
-      <CompanyResultCard
-        companyId={company.data.id}
-        applications={applications}
-        selectedId={selectedApplicationId}
-        onSelect={setSelectedApplicationId}
-        saving={resultSaving}
-        onSave={saveResult}
-      />
-      <ApplicationHistory companyId={id} applications={applications} />
-      <Card>
-        <h2>ひとやすみ</h2>
-        <p>データを消さずに、気分転換。</p>
-        <button onClick={() => setEffect({ kind: 'eat', message: 'ひとくち、リフレッシュ！' })}>食べる</button>{' '}
-        <button onClick={() => setEffect({ kind: 'fly', message: '気持ちを軽く、飛んでいけ！' })}>飛ばす</button>
-      </Card>
+      <div className={styles.detailGrid}>
+        <div className={styles.detailPanel}><CompanyInformation company={company.data} /></div>
+        <div className={styles.detailPanel}>
+          <CompanyResultCard
+            companyId={company.data.id}
+            applications={applications}
+            selectedId={selectedApplicationId}
+            onSelect={setSelectedApplicationId}
+            saving={resultSaving}
+            onSave={saveResult}
+          />
+        </div>
+        <div className={styles.detailPanel}><ApplicationHistory companyId={id} applications={applications} /></div>
+        <div className={styles.detailPanel}>
+          <Card>
+            <h2>ひとやすみ</h2>
+            <p>データを消さずに、気分転換。</p>
+            <button onClick={() => setEffect({ kind: 'eat', message: 'ひとくち、リフレッシュ！', animate: settings.data?.animationsEnabled === true })}>食べる</button>{' '}
+            <button onClick={() => setEffect({ kind: 'fly', message: '気持ちを軽く、飛んでいけ！', animate: settings.data?.animationsEnabled === true })}>飛ばす</button>
+          </Card>
+        </div>
+      </div>
       <DeleteButton
         message="この企業と関連する応募・選考・予定をすべて削除しますか？"
         action={handleDelete}
@@ -128,9 +135,10 @@ export function CompanyDetail() {
       {effect && (
         <Overlay
           message={effect.message}
+          description={'description' in effect ? effect.description : undefined}
           character={company.data.characterId}
           kind={effect.kind}
-          animate={settings.data?.animationsEnabled === true}
+          animate={effect.animate}
           onClose={() => setEffect(null)}
         />
       )}

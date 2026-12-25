@@ -73,3 +73,37 @@
   font-size:.8rem;
   color:#846574
 }
+
+.panel, .dashboardTop > * {
+  min-width: 0;
+}
+
+.line {
+  flex-wrap: wrap;
+}
+
+.line strong {
+  min-width: 0;
+}
+
+@media (min-width: 1200px) {
+  .dashboardTop, .dashboardGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    align-items: start;
+  }
+
+  .dashboardTop > *, .dashboardTop .stats {
+    margin-top: 0;
+  }
+
+  .dashboardTop .stats a {
+    min-height: 116px;
+    justify-content: center;
+  }
+
+  .dashboardGrid {
+    margin-top: 12px;
+  }
+}
