@@ -5,6 +5,7 @@ import { useResource } from '../../hooks/useResource'
 import { api } from '../../lib/api'
 import { rooms, statuses } from '../../lib/constants'
 import type { Application, Company, Settings } from '../../types/domain'
+import { CompanyConditions } from './CompanyConditions'
 import { CompanyResultCard } from './CompanyResultCard'
 import { ResultNotice } from '../applications/ResultActions'
 import { resultSavedMessage, savedEmotion } from '../applications/resultRules'
@@ -125,6 +126,7 @@ export function CompanyDetail() {
           </Card>
         </div>
       </div>
+      <CompanyConditions companyId={company.data.id} />
       <DeleteButton
         message="この企業と関連する応募・選考・予定をすべて削除しますか？"
         action={handleDelete}

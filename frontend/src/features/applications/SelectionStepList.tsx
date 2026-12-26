@@ -5,6 +5,7 @@ import styles from './applications.module.css'
 
 interface SelectionStepListProps {
   steps?: Step[]
+  highlightId?: string
   error?: string
   retry: () => void
   disabled?: boolean
@@ -12,10 +13,10 @@ interface SelectionStepListProps {
   onEdit: (step: Step) => void
 }
 
-function StepRow({ step, onEdit, disabled }: { step: Step; onEdit: () => void; disabled: boolean }) {
+function StepRow({ step, onEdit, disabled, highlighted }: { step: Step; onEdit: () => void; disabled: boolean; highlighted: boolean }) {
   const symbol = step.result === 'passed' ? '✓' : step.result === 'failed' ? '×' : '○'
   return (
-    <div className={styles.step}>
+    <div className={styles.step + (highlighted ? " " + styles.highlightStep : "")}>
       <span className={styles.dot} data-result={step.result}>{symbol}</span>
       <div>
         <strong>{step.stepName}</strong>
@@ -30,7 +31,7 @@ function StepRow({ step, onEdit, disabled }: { step: Step; onEdit: () => void; d
   )
 }
 
-export function SelectionStepList({ steps, error, retry, onAdd, onEdit, disabled = false }: SelectionStepListProps) {
+export function SelectionStepList({ steps, highlightId, error, retry, onAdd, onEdit, disabled = false }: SelectionStepListProps) {
   return (
     <Card>
       <div className={styles.heading}>
@@ -39,7 +40,7 @@ export function SelectionStepList({ steps, error, retry, onAdd, onEdit, disabled
       </div>
       {steps ? (
         steps.length ? steps.map(step => (
-          <StepRow key={step.id} step={step} disabled={disabled} onEdit={() => onEdit(step)} />
+          <StepRow key={step.id} step={step} highlighted={step.id === highlightId} disabled={disabled} onEdit={() => onEdit(step)} />
         )) : <Empty>選考ステップを追加してください。</Empty>
       ) : <Loading error={error} retry={retry} />}
     </Card>

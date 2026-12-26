@@ -111,3 +111,32 @@ GitHub Actions に回帰テスト・フロントのビルド/Lint・バックエ
   cd ..
   node tests/browser/smoke.mjs
   ```
+
+### 就活管理機能の拡張（Issue #17〜#31）
+
+- カレンダーの面接予定から、実施確認を経て選考履歴を作成・連携できる。結果は選考履歴で管理する。
+- 応募詳細に選考の進捗と直近予定、ホームに期限リマインダー、ToDo、企業一覧に絞り込み・比較、面接記録検索、分析、振り返り、CSV出力を追加。
+- リマインダーはアプリ内表示のみ。Googleカレンダーは登録画面を開く方式で、双方向同期ではない。開始時刻のみの予定は1時間として渡す。
+- Googleログイン・既存アカウントへの連携には、Firebase AuthenticationでGoogleプロバイダーを有効にし、使用するドメインを承認する必要がある。同じメールアドレスを別UIDで管理しない設定も確認すること。実環境でのログイン・連携・退会テストを行うまでは提供済みとみなさない。
+
+#### 更新手順
+
+新しいテーブルと列を使用するため、既存のDBを削除せずにマイグレーションを適用する。開発サーバーを停止してからルートで以下を実行する。
+
+```sh
+cd frontend
+npm ci
+npm run build
+cd ../backend
+npm ci
+npx wrangler d1 migrations apply devpath-db --local
+npm run dev
+```
+
+本番DBへのマイグレーション適用とデプロイは、バックアップ・ステージングでの受入確認の後に別途実施する。
+
+#### 検証と残課題
+
+- Node.js 24 の `node --experimental-transform-types --test tests/*.test.mjs` で新しいSQLite・入力検証・CSV等の回帰テストを実行できる。
+- FirebaseとCloudflare D1の実環境での受入確認は別途必要。
+- 添付ファイルのストレージ、キャラクター素材・演出の拡充、既存コード全体のrepository/service分離は別途対応する。

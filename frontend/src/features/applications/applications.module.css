@@ -130,3 +130,12 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+.progress { border-top: 1px solid #eedce3; padding: 12px 0; margin: 12px 0; }
+.progressList { display: flex; flex-wrap: wrap; list-style: none; gap: 8px; padding: 0; }
+.progressList li { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: #f4edf0; border-radius: 8px; padding: 8px; font-size: .85rem; min-width: 0; overflow-wrap: anywhere; }
+.progressList li[data-result=passed] { background: #e5f3de; color: #32613a; }
+.progressList li[data-result=failed] { background: #f7e0e4; color: #922d4c; }
+.progressList li[data-result=pending] { background: #fff0db; color: #83521f; }
+.progressList small { font-size: .72rem; }
+.highlightStep { background: #fff2f7; border: 2px solid #cf5579; border-radius: 8px; padding: 12px; }

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail } from 'firebase/auth'
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, GoogleAuthProvider, signInWithPopup } from 'firebase/auth'
 import { auth } from '../../lib/firebase'
 import { value } from '../../lib/formData'
 import { useAuth } from './authContext'
@@ -13,6 +13,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' | 'reset' }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [sent, setSent] = useState(false)
+  const [googleBusy,setGoogleBusy] = useState(false)
+  const [googleError,setGoogleError] = useState('')
   const from = safePath(location.state?.from)
 
   if (user && mode !== 'reset') {
@@ -42,6 +44,17 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' | 'reset' }) {
     }
   }
 
+  async function handleGoogle() {
+    setGoogleError('')
+    setGoogleBusy(true)
+    try {
+      const credential = await signInWithPopup(auth,new GoogleAuthProvider())
+      navigate(credential.user.emailVerified ? from : '/verify-email', { state:{from}, replace:true })
+    } catch {
+      setGoogleError('Googleログインできませんでした。既存のメールアカウントがある場合はそちらでログインし、設定からGoogleアカウントを連携してください。')
+    } finally { setGoogleBusy(false) }
+  }
+
   return (
     <div className={styles.center}>
       <div className={styles.logo}>▣ DevPath</div>
@@ -64,6 +77,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' | 'reset' }) {
             </Field>
           )}
         </Form>
+        {mode !== 'reset' && <button type="button" disabled={googleBusy} onClick={handleGoogle}>{googleBusy ? '処理中…' : 'Googleでログイン・登録'}</button>}
+        {googleError && <p role="alert">{googleError}</p>}
         {sent && <p role="status">該当アカウントがあればメールを送信しました。</p>}
         <div className={styles.links}>
           {mode === 'login' ? (

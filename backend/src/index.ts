@@ -5,6 +5,10 @@ import { auth } from './middleware/auth'
 import companies from './routes/companies'
 import applications, { steps } from './routes/applications'
 import schedules from './routes/schedules'
+import tasks from './routes/tasks'
+import reminders from './routes/reminders'
+import records from './routes/records'
+import reflections from './routes/reflections'
 import { users, settings } from './routes/users'
 import { retryDeletions } from './services/deletion'
 
@@ -32,6 +36,10 @@ app.route('/api/v1/companies', companies)
 app.route('/api/v1/applications', applications)
 app.route('/api/v1/steps', steps)
 app.route('/api/v1/schedules', schedules)
+app.route('/api/v1/tasks', tasks)
+app.route('/api/v1/reminders', reminders)
+app.route('/api/v1/records', records)
+app.route('/api/v1/reflections', reflections)
 
 app.notFound(c => c.json({ error: { code: 'NOT_FOUND', message: '対象が見つかりません' } }, 404))
 

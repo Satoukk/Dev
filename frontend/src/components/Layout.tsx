@@ -6,6 +6,7 @@ const links = [
   ['/companies', '▤', '企業一覧'],
   ['/rooms', '♡', 'おへや'],
   ['/calendar', '▦', 'カレンダー'],
+  ['/tasks', '✓', 'ToDo'],
 ]
 
 export function Layout() {

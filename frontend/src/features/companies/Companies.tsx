@@ -6,16 +6,17 @@ import { rooms, statuses } from '../../lib/constants'
 import type { Company, Page } from '../../types/domain'
 import { CompanyRow } from './CompanyRow'
 import { changeCompanyListFilter, getCompanyListParams, PAGE_SIZE } from './companyListParams'
+import type { FilterKey } from './companyListParams'
 import styles from './companies.module.css'
 
 const ROOM_FILTERS = { '': 'すべて', ...rooms, unassigned: '未所属' }
-const STATUS_FILTERS = { '': 'すべて', in_progress: statuses.in_progress, offered: statuses.offered }
+const STATUS_FILTERS = { '': 'すべて', ...statuses, not_applied: '応募前' }
 
 export function Companies() {
   const [params, setParams] = useSearchParams()
-  const { search, room, status, page, query } = getCompanyListParams(params)
+  const { search, room, status, industry, jobType, sort, page, query } = getCompanyListParams(params)
   const { data, error, refresh } = useResource<Page<Company>>('/companies?' + query)
-  const hasFilters = Boolean(search.trim() || room || status)
+  const hasFilters = Boolean(search.trim() || room || status || industry || jobType || sort)
   const lastPage = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : null
 
   // 応募状態の更新などで件数が減り、存在しないページになった場合は最後のページに戻す。
@@ -25,14 +26,14 @@ export function Companies() {
     }
   }, [lastPage, page, params, setParams])
 
-  function changeFilter(key: 'search' | 'room' | 'status' | 'page', value: string) {
+  function changeFilter(key: FilterKey, value: string) {
     setParams(changeCompanyListFilter(params, key, value))
   }
 
   return (
     <>
       <Header title="企業一覧" action={
-        <Link className={styles.add} to="/companies/new">＋ 登録</Link>
+        <div className={styles.listActions}><Link to="/compare">企業比較</Link><Link className={styles.add} to="/companies/new">＋ 登録</Link></div>
       } />
       <div className={styles.browser}>
         <section className={styles.searchPanel} aria-label="検索・絞り込み">
@@ -73,6 +74,14 @@ export function Companies() {
                 </button>
               ))}
             </div>
+          </div>
+          <div className={styles.extraFilters}>
+            <label>業界で検索<input value={industry} maxLength={100} onChange={event => changeFilter('industry', event.target.value)} /></label>
+            <label>職種で検索<input value={jobType} maxLength={100} onChange={event => changeFilter('jobType', event.target.value)} /></label>
+            <label>並び替え<select value={sort} onChange={event => changeFilter('sort', event.target.value)}>
+              <option value="">登録日が新しい順</option><option value="oldest">登録日が古い順</option><option value="name">企業名順</option>
+            </select></label>
+            <button onClick={() => setParams(new URLSearchParams())} disabled={!hasFilters}>条件をリセット</button>
           </div>
         </section>
         <div className={styles.resultsPanel}>

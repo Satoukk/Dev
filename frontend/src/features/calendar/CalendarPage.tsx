@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Card, Empty, Header, Loading } from '../../components/ui'
 import { useResource } from '../../hooks/useResource'
 import { api } from '../../lib/api'
@@ -66,7 +67,7 @@ function DayEvents({ schedules, onEdit }: { schedules: Schedule[]; onEdit: (sche
     <Card>
       {schedules.length ? schedules.map(schedule => (
         <button key={schedule.id} className={styles.event} onClick={() => onEdit(schedule)}>
-          <strong>{schedule.title}</strong>
+          <strong>{schedule.title}{schedule.completedAt ? '（完了）' : ''}</strong>
           <small>{events[schedule.eventType]} · {schedule.startTime ?? '終日'}{schedule.endTime ? ' – ' + schedule.endTime : ''}</small> ›
         </button>
       )) : <Empty>予定はありません。</Empty>}
@@ -75,11 +76,20 @@ function DayEvents({ schedules, onEdit }: { schedules: Schedule[]; onEdit: (sche
 }
 
 export function CalendarPage() {
-  const [day, setDay] = useState(today())
-  const [month, setMonth] = useState(monthStart(today()))
+  const [params, setParams] = useSearchParams()
+  const requestedDate = params.get('date')
+  const initialDate = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && Number.isFinite(Date.parse(requestedDate)) && new Date(requestedDate).toISOString().slice(0, 10) === requestedDate ? requestedDate : today()
+  const [day, setDay] = useState(initialDate)
+  const [month, setMonth] = useState(monthStart(initialDate))
   const [editor, setEditor] = useState<Schedule | 'new' | null>(null)
   const end = shiftDate(moveMonth(month, 1), -1)
   const schedules = useResource<Schedule[]>('/schedules?from=' + month + '&to=' + end)
+  const linkedEditor = schedules.data?.find(schedule => schedule.id === params.get('schedule'))
+  const activeEditor = editor ?? linkedEditor ?? null
+  function closeEditor() {
+    setEditor(null)
+    if (params.has('schedule')) { const next = new URLSearchParams(params); next.delete('schedule'); setParams(next, { replace: true }) }
+  }
 
   function changeMonth(offset: number) {
     const nextMonth = moveMonth(month, offset)
@@ -88,22 +98,22 @@ export function CalendarPage() {
   }
 
   async function saveSchedule(data: unknown) {
-    if (!editor) return
+    if (!activeEditor) return
     const saved = await api<Schedule>(
-      editor === 'new' ? '/schedules' : '/schedules/' + editor.id,
-      editor === 'new' ? 'POST' : 'PATCH',
+      activeEditor === 'new' ? '/schedules' : '/schedules/' + activeEditor.id,
+      activeEditor === 'new' ? 'POST' : 'PATCH',
       data,
     )
     setDay(saved.scheduledOn)
     setMonth(monthStart(saved.scheduledOn))
-    setEditor(null)
+    closeEditor()
     schedules.refresh()
   }
 
   async function deleteSchedule() {
-    if (!editor || editor === 'new') return
-    await api('/schedules/' + editor.id, 'DELETE')
-    setEditor(null)
+    if (!activeEditor || activeEditor === 'new') return
+    await api('/schedules/' + activeEditor.id, 'DELETE')
+    closeEditor()
     schedules.refresh()
   }
 
@@ -131,12 +141,12 @@ export function CalendarPage() {
           ) : <Loading error={schedules.error} retry={schedules.refresh} />}
         </section>
       </div>
-      {editor && (
+      {activeEditor && (
         <ScheduleEditor
-          key={editor === 'new' ? 'new' : editor.id}
-          schedule={editor === 'new' ? undefined : editor}
+          key={activeEditor === 'new' ? 'new' : activeEditor.id}
+          schedule={activeEditor === 'new' ? undefined : activeEditor}
           day={day}
-          onClose={() => setEditor(null)}
+          onClose={closeEditor}
           onSave={saveSchedule}
           onDelete={deleteSchedule}
         />

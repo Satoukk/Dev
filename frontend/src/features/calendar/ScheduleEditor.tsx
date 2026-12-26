@@ -6,6 +6,8 @@ import { allCompanies } from '../../lib/api'
 import { events } from '../../lib/constants'
 import type { Application, Schedule } from '../../types/domain'
 import styles from './calendar.module.css'
+import { googleCalendarUrl } from './calendarExport'
+import { InterviewLink } from './InterviewLink'
 
 interface ScheduleEditorProps {
   schedule?: Schedule
@@ -36,6 +38,7 @@ export function ScheduleEditor({ schedule, day, onSave, onClose, onDelete }: Sch
       memo: optional(form, 'memo'),
       companyId: companyId || null,
       applicationId: applicationId || null,
+      completed: form.has('completed'),
     })
   }
 
@@ -74,11 +77,15 @@ export function ScheduleEditor({ schedule, day, onSave, onClose, onDelete }: Sch
                   options={Object.fromEntries(applications.data.map(application => [application.id, application.applicationLabel]))} />
               </Field>
             ))}
+            <label><input type="checkbox" name="completed" defaultChecked={!!schedule?.completedAt} /> 完了（通知対象から外す）</label>
             <Field label="メモ">
               <textarea name="memo" maxLength={2000} defaultValue={schedule?.memo ?? ''} />
             </Field>
           </Form>
         )}
+        {schedule && <p><a href={googleCalendarUrl(schedule)} target="_blank" rel="noreferrer">Googleカレンダーに追加 ›</a>
+          {schedule.startTime && !schedule.endTime && <small>（終了時刻未設定の場合は1時間として追加）</small>}</p>}
+        {schedule && <InterviewLink schedule={schedule} />}
         {schedule && <DeleteButton action={onDelete} message="この予定を削除しますか？">予定を削除</DeleteButton>}
       </section>
     </div>

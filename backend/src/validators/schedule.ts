@@ -1,3 +1,4 @@
+import { now } from '../lib/dates'
 import { bad } from '../lib/errors'
 import { events } from '../lib/constants'
 import { choice, date, read, text, time } from '../lib/validation'
@@ -20,7 +21,9 @@ export async function scheduleFields(db: D1Database, uid: string, body: Row, old
   const end = time(get('end_time'))
   if (start && end && end <= start) bad('終了時刻は開始時刻より後にしてください')
 
+  if ('completed' in body && typeof body.completed !== 'boolean') bad('完了状態を確認してください')
   return {
+    ...('completed' in body ? { completed_at: body.completed ? old.completed_at ?? now() : null } : {}),
     company_id: company,
     application_id: application,
     title: text(get('title'), 200, true),

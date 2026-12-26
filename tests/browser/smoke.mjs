@@ -56,6 +56,11 @@ try {
     ['/calendar', '最終面接・開発チームとの情報交換'],
     ['/rooms', '第一志望'],
     ['/settings', 'アプリ設定'],
+    ['/tasks', 'ESを準備する'],
+    ['/compare', '比較する企業'],
+    ['/interviews', '質問内容'],
+    ['/analytics', '応募状態別'],
+    ['/reflections', 'これまでの振り返り'],
   ]
   for (const width of [320, 390, 768, 899, 900, 1024, 1120, 1280, 1440, 1920, 2560]) {
     const page = await browser.newPage({ viewport: { width, height: 900 } })
@@ -160,6 +165,39 @@ try {
     console.log('Home result flow: ' + mode)
     await page.close()
   }
+
+  const workflowPage = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+  workflowPage.on('pageerror', error => failures.push(error.message))
+  await workflowPage.goto(base + '/tasks')
+  const taskCheckbox = workflowPage.getByRole('checkbox', { name: 'ESを準備するの完了状態' })
+  await taskCheckbox.waitFor({ state: 'visible' })
+  assert.equal(await taskCheckbox.isChecked(), false)
+  // 完了すると未完了一覧から行が消えるので、check() で同じ要素の checked を待たない。
+  await taskCheckbox.click()
+  await workflowPage.getByText('該当するタスクはありません。').waitFor()
+  await taskCheckbox.waitFor({ state: 'hidden' })
+  await workflowPage.getByRole('button', { name: '完了', exact: true }).click()
+  await taskCheckbox.waitFor({ state: 'visible' })
+  assert.equal(await taskCheckbox.isChecked(), true)
+  console.log('Task completion: removed from incomplete list and checked in completed list')
+  await workflowPage.getByRole('button', {name:'＋ 登録'}).click()
+  await workflowPage.getByLabel('タスク名 *',{exact:true}).fill('応募書類を見直す')
+  await workflowPage.getByRole('button', {name:'タスクを登録'}).click()
+  await workflowPage.getByRole('button', {name:'未完了',exact:true}).click()
+  await workflowPage.getByText('応募書類を見直す',{exact:true}).waitFor()
+  await workflowPage.goto(base + '/compare')
+  await workflowPage.getByRole('checkbox', {name:/DevPath株式会社/}).check()
+  await workflowPage.getByRole('table').waitFor()
+  assert.ok(await workflowPage.getByRole('table').getByText('未確認',{exact:true}).count()>0)
+  await workflowPage.goto(base + '/calendar')
+  const date = new Date(Date.now()+9*3600000).toISOString().slice(0,10)
+  await workflowPage.goto(base + '/calendar?date='+date+'&schedule=e1')
+  await workflowPage.getByLabel('面接を実施したことを確認しました').check()
+  await workflowPage.getByRole('button', {name:'選考履歴と連携する'}).click()
+  await workflowPage.waitForURL('**/applications/a1?step=s2')
+  await workflowPage.getByText('最終面接・開発チームとの情報交換',{exact:false}).first().waitFor()
+  console.log('New workflows: task completion/creation, comparison, interview linkage checked')
+  await workflowPage.close()
 
   assert.deepEqual(failures, [])
 } finally {

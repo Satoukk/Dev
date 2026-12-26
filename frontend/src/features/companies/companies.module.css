@@ -266,3 +266,10 @@
   .detailPanel:nth-child(3) { grid-area: history; }
   .detailPanel:nth-child(4) { grid-area: rest; }
 }
+.extraFilters { display: grid; gap: 10px; margin-top: 12px; min-width: 0; }
+.extraFilters label { min-width: 0; font-size: .85rem; }
+@media(min-width: 900px) {
+  .extraFilters { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; margin: 0; }
+}
+
+.listActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .85rem; }

@@ -5,10 +5,12 @@ import { all, insert, one, stamp, statement, update } from '../lib/database'
 import type { Row } from '../lib/database'
 import { bad } from '../lib/errors'
 import { now } from '../lib/dates'
-import { rooms } from '../lib/constants'
+import { rooms, statuses } from '../lib/constants'
 import { choice, text } from '../lib/validation'
 import { ownCompany } from '../repositories/ownership'
 import { companyListQueries, LATEST_APPLICATION_ORDER } from '../repositories/companyList'
+import { companyConditions, saveCompanyConditions } from '../repositories/companyConditions'
+import { conditionFields } from '../validators/companyConditions'
 import { companyFields } from '../validators/company'
 import { applicationFields } from '../validators/application'
 import { summarizeApplication } from '../services/applicationRules'
@@ -38,9 +40,12 @@ app.get('/', async c => {
   const search = text(c.req.query('search'), 200) ?? ''
   const roomQuery = c.req.query('room')
   const room = roomQuery === 'unassigned' ? roomQuery : choice(roomQuery, rooms, true)
-  const status = choice(c.req.query('status'), ['in_progress', 'offered'], true)
+  const status = choice(c.req.query('status'), [...statuses, 'not_applied'], true)
 
-  const queries = companyListQueries({ uid, search, room, status, page, limit })
+  const industry = text(c.req.query('industry'), 100)
+  const jobType = text(c.req.query('jobType'), 100)
+  const sort = choice(c.req.query('sort'), ['newest', 'oldest', 'name'], true)
+  const queries = companyListQueries({ uid, search, room, status, page, limit, industry, jobType, sort })
   const count = await one(db, queries.countSql, ...queries.countArgs)
   const rows = await all(db, queries.listSql, ...queries.listArgs)
   const items = await Promise.all(rows.map(row => withLatestApplication(db, row)))
@@ -92,6 +97,17 @@ app.delete('/:id', async c => {
   const company = await ownCompany(db, uid, c.req.param('id'))
   await statement(db, 'DELETE FROM companies WHERE id=? AND user_id=?', company.id, uid).run()
   return c.body(null, 204)
+})
+
+app.get('/:id/conditions', async c => ok(c, await companyConditions(c.env.devpath_db, c.get('uid'), c.req.param('id'))))
+
+app.patch('/:id/conditions', async c => {
+  const db = c.env.devpath_db
+  const uid = c.get('uid')
+  const id = c.req.param('id')
+  const old = await companyConditions(db, uid, id)
+  await saveCompanyConditions(db, uid, id, { ...conditionFields(await body(c), old ?? {}), updated_at: now() })
+  return ok(c, await companyConditions(db, uid, id))
 })
 
 app.get('/:id/applications', async c => {

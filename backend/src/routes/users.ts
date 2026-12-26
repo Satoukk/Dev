@@ -75,7 +75,7 @@ users.delete('/me', async c => {
 
 // SQLiteの0/1をAPIで使用するbooleanに変換する。
 function formatSettings(row: Row) {
-  return { ...row, events_enabled: !!row.events_enabled, animations_enabled: !!row.animations_enabled }
+  return { ...row, events_enabled: !!row.events_enabled, animations_enabled: !!row.animations_enabled, reminders_enabled: !!row.reminders_enabled }
 }
 
 settings.get('/', async c => {
@@ -91,11 +91,13 @@ settings.patch('/', async c => {
 
   const events = read(input, old, 'events_enabled')
   const animations = read(input, old, 'animations_enabled')
-  if (typeof events !== 'boolean' || typeof animations !== 'boolean') bad('設定はtrue/falseで指定してください')
+  const reminders = read(input, old, 'reminders_enabled')
+  if (typeof events !== 'boolean' || typeof animations !== 'boolean' || typeof reminders !== 'boolean') bad('設定はtrue/falseで指定してください')
 
   await update(db, 'user_settings', {
     events_enabled: Number(events),
     animations_enabled: Number(animations),
+    reminders_enabled: Number(reminders),
     updated_at: now(),
   }, 'user_id=?', uid).run()
 

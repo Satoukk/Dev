@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Card, DeleteButton, Header, Loading, Overlay } from '../../components/ui'
 import { useResource } from '../../hooks/useResource'
 import { api } from '../../lib/api'
 import { applicationTypes, statuses } from '../../lib/constants'
-import type { Application, Company, EmotionSave, Step } from '../../types/domain'
+import type { Application, Company, EmotionSave, Step, Schedule } from '../../types/domain'
 import { ApplicationForm } from './ApplicationForm'
 import { ResultActions, ResultNotice } from './ResultActions'
 import { applicationSavedMessage, resultSavedMessage, savedEmotion } from './resultRules'
@@ -13,6 +13,7 @@ import { saveQuickResult } from './resultApi'
 import { loadEmotion } from './emotionApi'
 import type { EmotionPresentation } from './emotionPresentation'
 import { SelectionStepList } from './SelectionStepList'
+import { ApplicationProgress } from './ApplicationProgress'
 import { StepEditor } from './StepEditor'
 import styles from './applications.module.css'
 
@@ -39,9 +40,11 @@ function ApplicationInformation({ application, companyName }: {
 
 export function ApplicationDetail() {
   const { id } = useParams()
+  const [params] = useSearchParams()
   const navigate = useNavigate()
   const resource = useResource<Application>('/applications/' + id)
   const steps = useResource<Step[]>('/applications/' + id + '/steps')
+  const schedules = useResource<Schedule[]>('/applications/' + id + '/schedules')
   const company = useResource<Company>(resource.data ? '/companies/' + resource.data.companyId : null)
   const [editing, setEditing] = useState(false)
   const [selectedStep, setSelectedStep] = useState<Step | 'new' | null>(null)
@@ -119,6 +122,7 @@ export function ApplicationDetail() {
       <div className={styles.detailGrid + (selectedStep ? ' ' + styles.editingGrid : '')}>
         <Card>
           <ApplicationInformation application={application} companyName={company.data?.name} />
+          <ApplicationProgress application={application} steps={steps.data} schedules={schedules.data} />
           {editing ? (
             <ApplicationForm application={application} onSave={saveApplication} />
           ) : !selectedStep && (
@@ -127,6 +131,7 @@ export function ApplicationDetail() {
         </Card>
         <SelectionStepList
           steps={steps.data}
+          highlightId={params.get('step') ?? undefined}
           error={steps.error}
           retry={steps.refresh}
           disabled={resultSaving}
