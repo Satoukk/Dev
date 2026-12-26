@@ -130,6 +130,41 @@ try {
     await page.close()
   }
 
+  // おへやは4種類の背景を読み込み、登録数・キャラクター・一覧リンクが正しく動く。
+  for (const width of [320, 1280, 1920]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 } })
+    page.on('pageerror', error => failures.push(error.message))
+    await page.addInitScript(() => { globalThis.__devpathMode = 'room-many' })
+    await page.goto(base + '/rooms')
+    const firstRoom = page.getByRole('region', { name: '第一志望のおへや' })
+    await firstRoom.waitFor()
+    const roomCards = page.locator('section[data-room]')
+    assert.equal(await roomCards.count(), 4)
+    await page.waitForFunction(() => {
+      const images = [...document.querySelectorAll('section[data-room] img[src="/rooms/room-scenes.webp"]')]
+      return images.length === 4 && images.every(img => img.complete && img.naturalWidth > 0)
+    })
+    assert.equal(await firstRoom.getByText('6 社', { exact: true }).count(), 1)
+    assert.equal(await firstRoom.getByRole('link', { name: /の企業詳細$/ }).count(), 4)
+    assert.equal(await firstRoom.getByRole('link', { name: /ほか2社を表示/ }).getAttribute('href'), '/companies?room=first_choice')
+    assert.equal(await page.getByText('まだ企業がいません', { exact: true }).count(), 3)
+    assert.equal(await page.getByRole('link', { name: /未所属の企業 \(1 社\)/ }).getAttribute('href'), '/companies?room=unassigned')
+    assert.equal(await firstRoom.locator('a a').count(), 0)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+    const first = await roomCards.nth(0).boundingBox()
+    const second = await roomCards.nth(1).boundingBox()
+    const fourth = await roomCards.nth(3).boundingBox()
+    assert.equal(Math.abs(first.y - second.y) <= 2, width >= 700)
+    assert.equal(Math.abs(first.y - fourth.y) <= 2, width >= 1600)
+    await firstRoom.getByRole('link', { name: /DevPath株式会社.*の企業詳細/ }).click()
+    await page.waitForURL('**/companies/c1')
+    await page.goto(base + '/rooms')
+    await firstRoom.getByRole('link', { name: '第一志望の企業一覧' }).click()
+    await page.waitForURL('**/companies?room=first_choice')
+    await page.close()
+    console.log('Illustrated room cards: ' + width + 'px')
+  }
+
   for (const [mode, button, label, message] of [
     ['normal', '通過した', '通過として保存', '選考通過おめでとう！'],
     ['static', '不合格だった', '不合格として保存', 'ここまでよくがんばったね。'],
