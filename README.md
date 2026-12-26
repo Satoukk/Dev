@@ -16,7 +16,7 @@ npm run build
 cd ../backend
 npm ci
 # .dev.vars.example を .dev.vars にコピーし、Firebase設定を入力
-npx wrangler d1 migrations apply devpath-db --local
+# npm run dev は起動前にローカルD1の未適用マイグレーションを実行する
 npm run dev
 ```
 
@@ -34,7 +34,7 @@ http://localhost:8787 で同一Originの画面とAPIを起動。フロントを�
 - backend/src/middleware: Firebaseトークン・所有者認可の入口
 - backend/src/services: 業務ルール・退会再試行
 - backend/src/lib: 入力検証・DB補助・共通レスポンス
-- backend/migrations: 既存の7テーブルDDL
+- backend/migrations: 初期テーブルおよび機能追加時のD1マイグレーション
 
 ## 退会と公開前の注意
 
@@ -129,7 +129,7 @@ npm ci
 npm run build
 cd ../backend
 npm ci
-npx wrangler d1 migrations apply devpath-db --local
+# npm run dev は起動前にローカルD1の未適用マイグレーションを実行する
 npm run dev
 ```
 
@@ -140,3 +140,20 @@ npm run dev
 - Node.js 24 の `node --experimental-transform-types --test tests/*.test.mjs` で新しいSQLite・入力検証・CSV等の回帰テストを実行できる。
 - FirebaseとCloudflare D1の実環境での受入確認は別途必要。
 - 添付ファイルのストレージ、キャラクター素材・演出の拡充、既存コード全体のrepository/service分離は別途対応する。
+
+
+### 予定・ToDo・カレンダーが取得できない場合
+
+PR #32で `0002_workflow.sql`（予定・選考の連携、ToDo、通知）、`0003_company_conditions.sql`、`0004_reflections.sql` が追加された。古いDBのままでは予定・カレンダーの `schedule_id` や `tasks` テーブルが存在せず、取得APIが失敗する。
+
+`backend` で開発サーバーを停止し、次を実行する。
+
+```sh
+npx wrangler d1 migrations list devpath-db --local
+npm run db:migrate:local
+npm run dev
+```
+
+通常は `npm run dev` の predev が未適用のローカルマイグレーションを適用するので、手動実行は不要。失敗した場合は起動せず、エラーを確認する。過去にSQLを直接実行したためマイグレーション履歴がない場合などは、データを削除してやり直さず、実際のスキーマと履歴を確認する。本番D1には自動適用しない。
+
+APIが `503 DB_SCHEMA_MISMATCH` を返す場合はDBの構成とマイグレーション履歴を確認する。マイグレーション済みでもエラーが続く場合は、ブラウザーのNetworkでリクエストURL・HTTPステータス・レスポンスのerror.codeを確認する（Authorizationやトークンは共有しない）。

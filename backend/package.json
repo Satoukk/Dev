@@ -2,6 +2,8 @@
   "name": "backend",
   "type": "module",
   "scripts": {
+    "db:migrate:local": "wrangler d1 migrations apply devpath-db --local",
+    "predev": "npm run db:migrate:local",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy --minify",
     "cf-typegen": "wrangler types --env-interface CloudflareBindings"

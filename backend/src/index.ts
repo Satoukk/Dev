@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import type { Env, Bindings } from './types'
-import { ApiError } from './lib/errors'
+import { ApiError, isDatabaseSchemaMismatch } from './lib/errors'
 import { auth } from './middleware/auth'
 import companies from './routes/companies'
 import applications, { steps } from './routes/applications'
@@ -17,6 +17,12 @@ const app = new Hono<Env>({ strict: false })
 app.onError((error, c) => {
   if (error instanceof ApiError) {
     return c.json({ error: { code: error.code, message: error.message } }, error.status)
+  }
+  if (isDatabaseSchemaMismatch(error)) {
+    return c.json({ error: {
+      code: 'DB_SCHEMA_MISMATCH',
+      message: 'データベースの構成がアプリと一致していません。データベースを更新してから再試行してください。',
+    } }, 503)
   }
   if (/UNIQUE constraint|FOREIGN KEY constraint|CHECK constraint|Invalid application|Invalid company owner/.test(error.message)) {
     return c.json({ error: { code: 'CONFLICT', message: 'データの整合性を確認してください' } }, 409)
