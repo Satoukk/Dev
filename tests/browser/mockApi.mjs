@@ -23,6 +23,7 @@ const schedule = {
 }
 const tasks = [{ id:'t1',companyId:'c1',applicationId:'a1',companyName,title:'ESを準備する',dueOn:today,memo:null,completedAt:null }]
 const steps = [step]
+const reflections = new Map()
 const settings = { eventsEnabled: mode !== 'disabled', animationsEnabled: mode !== 'static' }
 const profile = { id: 'fixture', displayName: 'テストユーザー', graduationYear: 2028 }
 
@@ -42,7 +43,16 @@ export async function api(path, method = 'GET', data) {
         applicationLabel: application.applicationLabel, companyName, characterId: company.characterId,
       }] : []
     }
-    if (path === '/reflections') return []
+    if (path === '/reflections') return [...reflections.values()].map(record=>({...record}))
+    if (path === '/records/buddy-context') {
+      const eventsEnabled = settings.eventsEnabled && mode !== 'buddy-disabled'
+      return {
+        eventsEnabled,
+        animationsEnabled: eventsEnabled && settings.animationsEnabled && mode !== 'buddy-static',
+        mood: eventsEnabled ? (mode === 'buddy-static' ? 'tired' : reflections.get(today)?.mood ?? null) : null,
+        recentResult: eventsEnabled ? (mode?.startsWith('buddy-') ? 'offered' : application.status === 'rejected' ? 'rejected' : step.result === 'passed' ? 'passed' : null) : null,
+      }
+    }
     if (path === '/reminders') return { enabled: true, tasks: [], schedules: [] }
     if (path === '/tasks') return tasks.map(task => ({...task}))
     if (path === '/companies/c1/conditions') return null
@@ -57,6 +67,13 @@ export async function api(path, method = 'GET', data) {
     if (path === '/applications/a1') return application
     if (path === '/applications/a1/steps') return steps.map(item=>({...item}))
     if (path.startsWith('/schedules?')) return [schedule]
+  }
+  if (path.startsWith('/reflections/') && ['PUT','DELETE'].includes(method)) {
+    const recordedOn = path.split('/').at(-1)
+    if (method === 'DELETE') { reflections.delete(recordedOn); return }
+    const record = { id:'reflection-'+recordedOn, recordedOn, ...data }
+    reflections.set(recordedOn,record)
+    return record
   }
   if (path === '/tasks' && method === 'POST') {
     const task = { id:'t'+(tasks.length+1), ...data, completedAt:null }
