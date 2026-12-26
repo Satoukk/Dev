@@ -1,101 +1,216 @@
+.intro {
+  margin: 0 0 20px;
+  color: #795d69;
+}
+
+.roomGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
 .room {
-  display:flex;
-  align-items:center;
-  gap:10px;
-  background:#f9dce6;
-  border-radius:18px;
-  padding:18px;
-  margin:12px 0;
-  color:#623849
+  --room-ink: #8c4160;
+  --room-tint: #fce8ed;
+  --room-border: #edc6d2;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid var(--room-border);
+  border-radius: 20px;
+  padding: 12px;
+  box-shadow: 0 4px 14px #70414f09;
 }
 
-.room[data-room="1"] {
-  background:#dfebfc;
-  color:#405a80
+.room[data-room="second_choice"] {
+  --room-ink: #405a80;
+  --room-tint: #e4edfb;
+  --room-border: #cbd9ee;
 }
 
-.room[data-room="2"] {
-  background:#e5f0d8;
-  color:#4f7041
+.room[data-room="interested"] {
+  --room-ink: #4b6841;
+  --room-tint: #e6f0df;
+  --room-border: #d0e2c7;
 }
 
-.room[data-room="3"] {
-  background:#eae1f8;
-  color:#6d4d8c
+.room[data-room="applied"] {
+  --room-ink: #6d4d8c;
+  --room-tint: #eee5fa;
+  --room-border: #decdeb;
 }
 
-.room h2 {
-  margin:0 0 5px;
-  font-size:1.05rem
-}
-
-.characters {
-  flex:1;
-  display:flex;
-  justify-content:flex-end;
-  flex-wrap:wrap;
-  gap:3px
-}
-
-.room > div {
+.roomHeader, .roomTitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   min-width: 0;
 }
 
-@media (min-width: 900px) {
+.roomHeader {
+  justify-content: space-between;
+  margin: 3px 2px 12px;
+  color: var(--room-ink);
+}
+
+.roomTitle h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.count {
+  background: var(--room-tint);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: .82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.listLink, .more {
+  color: var(--room-ink);
+  font-weight: 700;
+  font-size: .82rem;
+}
+
+.listLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+.scene {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+  isolation: isolate;
+  background: var(--room-tint);
+  border-radius: 12px;
+  border: 1px solid var(--room-border);
+}
+
+/* 1枚のWebPを4つのイラストとして使い、余分な画像通信を減らす。 */
+.artwork {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 200%;
+  height: 200%;
+  max-width: none;
+  object-fit: fill;
+  user-select: none;
+  pointer-events: none;
+}
+
+.room[data-room="second_choice"] .artwork,
+.room[data-room="applied"] .artwork {
+  left: -100%;
+}
+
+.room[data-room="interested"] .artwork,
+.room[data-room="applied"] .artwork {
+  top: -100%;
+}
+
+.residents {
+  position: absolute;
+  inset: auto 6px 7px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.resident {
+  flex: 0 1 25%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 3px 1px;
+  border-radius: 8px;
+  color: #493644;
+  text-decoration: none;
+}
+
+.resident img {
+  display: block;
+  width: clamp(36px, 12vw, 56px);
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 4px 2px #50382b24);
+}
+
+.residentName {
+  display: block;
+  width: 100%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  background: #fffdf7f2;
+  border: 1px solid #774d3824;
+  border-radius: 999px;
+  padding: 3px 5px;
+  font-size: .72rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.resident:hover .residentName {
+  background: #fff;
+  text-decoration: underline;
+}
+
+.resident:focus-visible {
+  outline: 3px solid var(--room-ink);
+  outline-offset: -2px;
+}
+
+.empty {
+  margin: 0 0 4px;
+  padding: 5px 12px;
+  background: #fffdf7f2;
+  border-radius: 999px;
+  color: #654f5c;
+  font-size: .8rem;
+}
+
+.more {
+  display: block;
+  padding: 10px 3px 2px;
+  text-align: right;
+}
+
+@media (min-width: 700px) {
   .roomGrid {
-    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
-  }
-
-  .room {
-    min-height: 142px;
-    margin: 0;
-    flex-wrap: wrap;
   }
 }
 
 @media (min-width: 1200px) {
   .room {
-    padding: 24px;
-    min-height: 160px;
+    padding: 16px;
+  }
+
+  .roomTitle h2 {
+    font-size: 1.25rem;
+  }
+
+  .residents {
+    inset: auto 12px 12px;
+    gap: 8px;
+  }
+
+  .residentName {
+    font-size: .8rem;
   }
 }
 
-@media (min-width: 1500px) {
+@media (min-width: 1600px) {
   .roomGrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
-  .room {
-    align-content: space-between;
-    align-items: flex-start;
-    min-height: 220px;
-    flex-direction: column;
-    position: relative;
-  }
-
-  .room > span:last-child {
-    position: absolute;
-    top: 24px;
-    right: 24px;
-  }
-
-  .room > div:first-child {
-    padding-right: 16px;
-  }
-
-  .room h2 {
-    font-size: 1.15rem;
-  }
-
-  .room strong {
-    font-size: 1.7rem;
-  }
-
-  .characters {
-    flex: none;
-    justify-content: flex-start;
-    min-height: 36px;
   }
 }

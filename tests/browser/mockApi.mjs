@@ -61,7 +61,16 @@ export async function api(path, method = 'GET', data) {
     if (path.startsWith('/records/analytics?')) return { companyCount:1, applications:[{status:'in_progress',count:1,companyCount:1}], steps:[{stepName:step.stepName,result:step.result,count:1}] }
     if (path === '/settings') return { ...settings }
     if (path === '/users/me') return { ...profile }
-    if (path.startsWith('/companies?')) return { items: [company], page: 1, limit: 20, total: 1 }
+    if (path.startsWith('/companies?')) {
+      const items = mode === 'room-many' ? [
+        company,
+        ...Array.from({ length: 5 }, (_, i) => ({
+          ...company, id: 'extra-' + i, name: 'テスト企業' + (i + 2), latestApplication: null,
+        })),
+        { ...company, id: 'unassigned', name: '未所属テスト企業', roomCode: null, latestApplication: null },
+      ] : [company]
+      return { items, page: 1, limit: 20, total: items.length }
+    }
     if (path === '/companies/c1') return company
     if (path === '/companies/c1/applications') return [application]
     if (path === '/applications/a1') return application
