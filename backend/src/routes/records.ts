@@ -5,8 +5,10 @@ import { choice, date, text } from '../lib/validation'
 import { bad } from '../lib/errors'
 import { analyticsRecords, exportRecords, interviewRecords } from '../repositories/records'
 import { types } from '../lib/constants'
+import { loadBuddyContext } from '../services/buddy'
 
 const app = new Hono<Env>()
+app.get('/buddy-context', async c => ok(c, await loadBuddyContext(c.env.devpath_db, c.get('uid'))))
 app.get('/interviews', async c => ok(c, await interviewRecords(c.env.devpath_db, c.get('uid'),
   text(c.req.query('search'), 300) ?? '', text(c.req.query('company'), 128))))
 app.get('/export', async c => {
