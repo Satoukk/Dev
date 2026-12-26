@@ -5,11 +5,13 @@ import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import { companyListQueries } from '../backend/src/repositories/companyList.ts'
 import { createCsv } from '../frontend/src/features/insights/csvExport.ts'
+import { buddyMessageSet } from '../frontend/src/features/home/buddyMessages.ts'
 import { googleCalendarUrl } from '../frontend/src/features/calendar/calendarExport.ts'
 const root = new URL('../backend/src/', import.meta.url).href
 const hook = registerHooks({resolve(specifier,context,next) {
   return next(context.parentURL?.startsWith(root) && /^\.\.?\//.test(specifier) && !/\.[cm]?[jt]s$/.test(specifier) ? specifier+'.ts' : specifier,context)
 }})
+const { loadBuddyContext } = await import('../backend/src/services/buddy.ts')
 const { recordInterview } = await import('../backend/src/services/scheduleSelection.ts')
 const { pendingResultsSql } = await import('../backend/src/repositories/pendingResults.ts')
 const { taskFields } = await import('../backend/src/validators/task.ts')
@@ -136,4 +138,45 @@ test('CSV数式対策、引用符・改行、Googleカレンダーの日付・�
   assert.equal(url.searchParams.get('dates'),'20251231T234500/20260101T004500')
   assert.equal(url.searchParams.get('ctz'),'Asia/Tokyo')
   assert.equal(new URL(googleCalendarUrl({title:'終日',scheduledOn:'2025-12-31',startTime:null})).searchParams.get('dates'),'20251231/20260101')
+})
+
+
+test('相棒は本人の今日の気分と直近3日間の選考結果だけを返し、設定OFFなら参照しない', async t => {
+  const { sqlite, db } = fixture(t)
+  const day = '2026-12-25'
+  const insertStep = sqlite.prepare('INSERT INTO selection_steps(id,application_id,step_name,sort_order,result,performed_on,result_on,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
+  // 古い本人の通過と、他人の直近結果は無視する。
+  insertStep.run('old','a1','一次',1,'passed','2026-12-01','2026-12-01',time,time)
+  insertStep.run('private','a2','一次',1,'passed',day,day,time,time)
+  await saveReflection(db,'other',{id:'private-reflection',recorded_on:day,mood:'difficult',memo:'秘密',achievement:null,created_at:time,updated_at:time})
+  assert.deepEqual(await loadBuddyContext(db,'me',day), {eventsEnabled:true,animationsEnabled:true,mood:null,recentResult:null})
+  await saveReflection(db,'me',{id:'my-reflection',recorded_on:day,mood:'tired',memo:'非公開メモ',achievement:'努力',created_at:time,updated_at:time})
+  insertStep.run('recent','a1','二次',2,'passed','2026-12-24','2026-12-24',time,time)
+  assert.deepEqual(await loadBuddyContext(db,'me',day), {eventsEnabled:true,animationsEnabled:true,mood:'tired',recentResult:'passed'})
+  sqlite.prepare("UPDATE applications SET status='offered',ended_on=? WHERE id='a1'").run(day)
+  assert.equal((await loadBuddyContext(db,'me',day)).recentResult,'offered')
+  assert.equal((await loadBuddyContext(db,'other',day)).mood,'difficult')
+
+  sqlite.prepare("UPDATE user_settings SET animations_enabled=0 WHERE user_id='me'").run()
+  assert.equal((await loadBuddyContext(db,'me',day)).animationsEnabled,false)
+  sqlite.prepare("UPDATE user_settings SET events_enabled=0 WHERE user_id='me'").run()
+  const queries=[]
+  const spy={prepare(sql){queries.push(sql); return db.prepare(sql)}}
+  assert.deepEqual(await loadBuddyContext(spy,'me',day), {eventsEnabled:false,animationsEnabled:false,mood:null,recentResult:null})
+  assert.equal(queries.length,1)
+  assert.match(queries[0], /user_settings/)
+})
+
+test('相棒のメッセージは休息を優先し、選考結果・面接予定・気分に応じて切り替わる', () => {
+  const context = {eventsEnabled:true,animationsEnabled:true,mood:null,recentResult:null}
+  assert.equal(buddyMessageSet(undefined,true).tone,'neutral')
+  assert.equal(buddyMessageSet({...context,eventsEnabled:false,recentResult:'offered'},true).tone,'neutral')
+  assert.equal(buddyMessageSet({...context,mood:'difficult',recentResult:'offered'},true).tone,'rest')
+  assert.equal(buddyMessageSet({...context,mood:'tired',recentResult:'passed'},true).tone,'rest')
+  assert.equal(buddyMessageSet({...context,recentResult:'offered'},true).tone,'cheer')
+  assert.match(buddyMessageSet({...context,recentResult:'passed'},true).words[0],/通過/)
+  assert.equal(buddyMessageSet({...context,recentResult:'rejected'},false).tone,'rest')
+  assert.equal(buddyMessageSet(context,true).tone,'focus')
+  assert.equal(buddyMessageSet({...context,mood:'good'},false).tone,'cheer')
+  assert.equal(buddyMessageSet(context,false).tone,'neutral')
 })
