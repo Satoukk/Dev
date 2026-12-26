@@ -199,6 +199,47 @@ try {
   console.log('New workflows: task completion/creation, comparison, interview linkage checked')
   await workflowPage.close()
 
+  for (const [mode, reducedMotion, tone, expected, animated] of [
+    ['buddy-normal','no-preference','cheer','内定おめでとう！',true],
+    ['buddy-static','no-preference','rest','今日は無理をしなくていいよ。',false],
+    ['buddy-disabled','no-preference','neutral','今日も、自分のペースで進もう。',false],
+    ['buddy-normal','reduce','cheer','内定おめでとう！',false],
+  ]) {
+    const page = await browser.newPage({viewport:{width:390,height:900},reducedMotion})
+    page.on('pageerror',error=>failures.push(error.message))
+    await page.addInitScript(value=>{globalThis.__devpathMode=value},mode)
+    await page.goto(base+'/')
+    const sprite = page.locator('[data-buddy-tone="'+tone+'"]')
+    await page.getByText(expected,{exact:false}).first().waitFor({state:'visible'})
+    await sprite.waitFor({state:'visible'})
+    await page.waitForFunction(tone=>{const img=document.querySelector('[data-buddy-tone="'+tone+'"]');return img?.complete && img.naturalWidth>0},tone)
+    await page.getByRole('button',{name:'相棒のメッセージを変更'}).click()
+    assert.equal((await sprite.locator('..').locator('[aria-live="polite"]').innerText()).includes(expected),false)
+    assert.equal(await sprite.evaluate(img=>getComputedStyle(img).animationName!=='none'),animated)
+    await page.close()
+  }
+
+  const journal = await browser.newPage({viewport:{width:390,height:900}})
+  journal.on('pageerror',error=>failures.push(error.message))
+  await journal.goto(base+'/reflections')
+  await journal.getByLabel('今日の気分').selectOption('tired')
+  await journal.getByLabel('できたこと（任意）').fill('企業を調べた')
+  await journal.getByLabel('振り返り（任意）').fill('少し休みたい')
+  await journal.getByRole('button',{name:'振り返りを保存'}).click()
+  await journal.getByText('振り返りを保存しました',{exact:true}).waitFor()
+  await journal.getByText('できたこと：企業を調べた',{exact:true}).waitFor()
+  await journal.getByRole('button',{name:'編集',exact:true}).click()
+  await journal.getByLabel('振り返り（任意）').fill('明日は自分のペースで')
+  await journal.getByRole('button',{name:'振り返りを保存'}).click()
+  await journal.locator('article').getByText('明日は自分のペースで',{exact:true}).waitFor()
+  await journal.getByRole('button',{name:'削除',exact:true}).waitFor()
+  journal.once('dialog', dialog=>dialog.accept())
+  await journal.getByRole('button',{name:'削除',exact:true}).click()
+  await journal.getByText('振り返りを削除しました',{exact:true}).waitFor()
+  await journal.getByText('まだ記録はありません。',{exact:true}).waitFor()
+  await journal.close()
+  console.log('Buddy settings, reduced motion, character assets and reflection CRUD checked')
+
   assert.deepEqual(failures, [])
 } finally {
   await browser?.close()
