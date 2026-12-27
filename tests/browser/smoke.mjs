@@ -108,7 +108,8 @@ try {
         const character = await sprite.boundingBox()
         const main = await page.locator('main').boundingBox()
         const question = await page.getByRole('heading', { name: '選考結果は出ましたか？' }).boundingBox()
-        assert.ok(character.width >= 112, 'home buddy must be large at ' + width + 'px')
+        assert.ok(character.width >= 144 && Math.abs(character.width - character.height) <= 1,
+          'full-body home buddy must be large and square at ' + width + 'px')
         assert.ok(Math.abs(character.x + character.width / 2 - main.x - main.width / 2) <= 2,
           'home buddy must be horizontally centered in main at ' + width + 'px')
         assert.ok(character.y + character.height <= question.y, 'home buddy must appear before result reminders')
@@ -251,6 +252,7 @@ try {
   await workflowPage.close()
 
   for (const [mode, reducedMotion, tone, expected, animated] of [
+    ['normal','no-preference','focus','面接が近いね。',true],
     ['buddy-normal','no-preference','cheer','内定おめでとう！',true],
     ['buddy-static','no-preference','rest','今日は無理をしなくていいよ。',false],
     ['buddy-disabled','no-preference','neutral','今日も、自分のペースで進もう。',false],
@@ -264,6 +266,15 @@ try {
     await page.getByText(expected,{exact:false}).first().waitFor({state:'visible'})
     await sprite.waitFor({state:'visible'})
     await page.waitForFunction(tone=>{const img=document.querySelector('[data-buddy-tone="'+tone+'"]');return img?.complete && img.naturalWidth>0},tone)
+    const assetPath = '/characters/buddy/chick' + (tone === 'neutral' ? '' : '-' + tone) + '.svg'
+    assert.equal(await sprite.getAttribute('src'), assetPath)
+    const asset = await page.request.get(base + assetPath)
+    assert.ok(asset.ok(), 'full-body sprite must exist: ' + assetPath)
+    const svg = await asset.text()
+    assert.match(svg, /viewBox="0 0 24 24"/)
+    for (const part of ['head', 'body', 'wings', 'feet']) {
+      assert.ok(svg.includes('data-part="' + part + '"'), tone + ' sprite must include ' + part)
+    }
     await page.getByRole('button',{name:'相棒のメッセージを変更'}).click()
     assert.equal((await sprite.locator('..').locator('[aria-live="polite"]').innerText()).includes(expected),false)
     assert.equal(await sprite.evaluate(img=>getComputedStyle(img).animationName!=='none'),animated)

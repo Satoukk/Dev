@@ -19,7 +19,7 @@ function Conversation({ words, tone, animations }: {
   const [turn, setTurn] = useState(0)
   return <div className={styles.buddy}>
     <img key={turn} className={styles.buddySprite + (animations && turn > 0 ? ' ' + styles.buddyMotion : '')}
-      data-buddy-tone={tone} width={168} height={168} src={'/characters/' + sprites[tone]} alt="" />
+      data-buddy-tone={tone} width={216} height={216} src={'/characters/buddy/' + sprites[tone]} alt="" />
     <div className={styles.buddyText}>
       <p aria-live="polite">{words[turn % words.length]}</p>
       <button type="button" className={styles.buddySpeak} aria-label="相棒のメッセージを変更"
