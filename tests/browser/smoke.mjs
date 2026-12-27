@@ -99,6 +99,22 @@ try {
         assert.equal(await page.getByRole('navigation').getByRole('link', { name: '設定' }).isVisible(), false)
       }
       if (path === '/') {
+        const sprite = page.locator('[data-buddy-tone]')
+        await sprite.waitFor({ state: 'visible' })
+        await page.waitForFunction(() => {
+          const sprite = document.querySelector('[data-buddy-tone]')
+          return sprite?.complete && sprite.naturalWidth > 0
+        })
+        const character = await sprite.boundingBox()
+        const main = await page.locator('main').boundingBox()
+        const question = await page.getByRole('heading', { name: '選考結果は出ましたか？' }).boundingBox()
+        assert.ok(character.width >= 112, 'home buddy must be large at ' + width + 'px')
+        assert.ok(Math.abs(character.x + character.width / 2 - main.x - main.width / 2) <= 2,
+          'home buddy must be horizontally centered in main at ' + width + 'px')
+        assert.ok(character.y + character.height <= question.y, 'home buddy must appear before result reminders')
+        const speak = await page.getByRole('button', { name: '相棒のメッセージを変更' }).boundingBox()
+        assert.ok(Math.abs(speak.x + speak.width / 2 - main.x - main.width / 2) <= 2 &&
+          speak.y >= character.y + character.height, 'conversation must be centered underneath the buddy')
         if (width >= 900) await page.getByText('登録企業', { exact: true }).waitFor({ state: 'visible' })
         assert.equal(await page.getByText('登録企業', { exact: true }).isVisible(), width >= 900)
         if (width >= 900) {

@@ -67,14 +67,12 @@ export function HomePage() {
   return (
     <>
       <Header title={profile.data?.displayName ? 'こんにちは、' + profile.data.displayName + 'さん' : 'ホーム'} />
+      <div className={styles.buddyPanel}><BuddyPanel interviewNear={interviewNear} context={buddy.data} /></div>
       <PendingResultReminder onSaved={() => { companies.refresh(); buddy.refresh() }} />
       <ReminderPanel />
       <div className={styles.quickLinks}><Link to="/tasks">ToDo</Link><Link to="/compare">企業比較</Link><Link to="/interviews">面接記録</Link><Link to="/analytics">就活分析</Link><Link to="/reflections">振り返り</Link></div>
-      <div className={styles.dashboardTop}>
-        <div className={styles.buddyPanel}><BuddyPanel interviewNear={interviewNear} context={buddy.data} /></div>
-        <div className={styles.statsPanel}>
-          {companies.data ? <CompanyStats companies={companies.data} /> : <Loading error={companies.error} retry={companies.refresh} />}
-        </div>
+      <div className={styles.statsPanel}>
+        {companies.data ? <CompanyStats companies={companies.data} /> : <Loading error={companies.error} retry={companies.refresh} />}
       </div>
       <div className={styles.dashboardGrid}>
         <section className={styles.panel}>

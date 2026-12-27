@@ -1,27 +1,65 @@
+.buddyPanel {
+  min-width: 0;
+}
+
+.buddyPanel > section {
+  margin: 0 0 16px;
+  padding: 20px 16px;
+  background: radial-gradient(ellipse at 50% 38%, #fff0d6 0%, #fff8f1 43%, #fff 83%);
+}
+
 .buddy {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
   min-width: 0;
   line-height: 1.6;
+  text-align: center;
 }
 
 .buddySprite {
+  display: block;
   flex: none;
+  width: clamp(112px, 17vw, 168px);
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
   image-rendering: pixelated;
   object-fit: contain;
+  filter: drop-shadow(0 6px 5px #815b4620);
 }
 
-.buddyText { min-width: 0; flex: 1; overflow-wrap: anywhere; }
-.buddyText p { margin: 0 0 8px; font-weight: 650; }
+.buddyText {
+  width: 100%;
+  max-width: 520px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.buddyText p {
+  margin: 0 0 12px;
+  padding: 10px 16px;
+  border: 1px solid #f0dce3;
+  border-radius: 16px;
+  background: #fff;
+  font-weight: 650;
+}
+
 .buddySpeak {
+  min-height: 42px;
   width: auto;
-  padding: 4px 10px;
-  font-size: .8rem;
-  border: 1px solid #eedce3;
+  padding: 8px 20px;
+  font-size: .9rem;
+  border: 1px solid #e9c7d4;
+  border-radius: 999px;
   background: #fff;
   color: #873f5a;
+}
+
+.buddySpeak:hover {
+  background: #fce8ee;
 }
 .buddyMotion { animation: buddy-hop 540ms ease-out; }
 @keyframes buddy-hop {
@@ -91,7 +129,7 @@
   color:#846574
 }
 
-.panel, .dashboardTop > * {
+.panel, .statsPanel {
   min-width: 0;
 }
 
@@ -109,24 +147,14 @@
 }
 
 @media (min-width: 900px) {
-  .dashboardTop {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    grid-template-areas: "stats buddy";
-    gap: 18px;
-    align-items: stretch;
-    margin: 18px 0;
+  .buddyPanel > section {
+    padding: 26px 24px;
   }
 
-  .statsPanel { grid-area: stats; }
-  .buddyPanel { grid-area: buddy; display: flex; }
-  .buddyPanel > section { flex: 1; display: flex; align-items: center; margin: 0; }
-
-  .dashboardTop .stats {
+  .stats {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    height: 100%;
     gap: 12px;
-    margin: 0;
+    margin: 18px 0;
   }
 
   .stats .totalStat {
@@ -136,14 +164,14 @@
     border: 1px solid #f0dce3;
   }
 
-  .dashboardTop .stats a {
+  .stats a {
     min-height: 120px;
     justify-content: center;
     padding: 12px 8px;
     text-align: center;
   }
 
-  .dashboardTop .stats strong {
+  .stats strong {
     font-size: clamp(1.35rem, 2vw, 2.15rem);
   }
 
@@ -163,12 +191,7 @@
 }
 
 @media (min-width: 1500px) {
-  .dashboardTop {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-    gap: 24px;
-  }
-
-  .dashboardTop .stats a {
+  .stats a {
     min-height: 150px;
   }
 
