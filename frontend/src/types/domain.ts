@@ -99,3 +99,11 @@ export interface Task {
   memo: string | null
   completedAt: string | null
 }
+
+export interface BuddyFood {
+  applicationId: string
+  applicationLabel: string
+  companyId: string
+  companyName: string
+  characterId: string
+}

@@ -2,13 +2,20 @@ import { Hono } from 'hono'
 import type { Env } from '../types'
 import { ok } from '../lib/http'
 import { choice, date, text } from '../lib/validation'
-import { bad } from '../lib/errors'
+import { bad, missing } from '../lib/errors'
 import { analyticsRecords, exportRecords, interviewRecords } from '../repositories/records'
 import { types } from '../lib/constants'
 import { loadBuddyContext } from '../services/buddy'
+import { consumeBuddyFood, pendingBuddyFood } from '../repositories/buddyFood'
 
 const app = new Hono<Env>()
 app.get('/buddy-context', async c => ok(c, await loadBuddyContext(c.env.devpath_db, c.get('uid'))))
+app.get('/buddy-food', async c => ok(c, await pendingBuddyFood(c.env.devpath_db, c.get('uid'))))
+app.post('/buddy-food/:id/eat', async c => {
+  const result = await consumeBuddyFood(c.env.devpath_db, c.get('uid'), c.req.param('id'))
+  if (!result.meta.changes) missing()
+  return c.body(null, 204)
+})
 app.get('/interviews', async c => ok(c, await interviewRecords(c.env.devpath_db, c.get('uid'),
   text(c.req.query('search'), 300) ?? '', text(c.req.query('company'), 128))))
 app.get('/export', async c => {

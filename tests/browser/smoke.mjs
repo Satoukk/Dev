@@ -295,6 +295,101 @@ try {
     await page.close()
   }
 
+  // 不合格をホームで記録して、PCのマウスとスマホのタッチで食べさせる。
+  for (const touch of [false,true]) {
+    const page = await browser.newPage({viewport:{width:touch?390:1280,height:900},hasTouch:touch,isMobile:touch})
+    page.on('pageerror',error=>failures.push(error.message))
+    await page.addInitScript(()=>{globalThis.__devpathMode='feed'})
+    await page.goto(base+'/')
+    await page.getByRole('button',{name:'不合格だった'}).click()
+    await page.getByLabel('結果を確認しました').check()
+    await page.getByRole('button',{name:'不合格として保存'}).click()
+    const dialog = page.getByRole('dialog',{name:'ここまでよくがんばったね。'})
+    await dialog.waitFor()
+    await dialog.getByRole('button',{name:'閉じる'}).click()
+    await page.evaluate(()=>window.scrollTo(0,0))
+    const token = page.locator('[data-buddy-food="a1"]')
+    await token.waitFor()
+    await token.scrollIntoViewIfNeeded()
+    const sprite = page.locator('[data-buddy-tone]')
+    const source = await token.boundingBox()
+    const target = await sprite.boundingBox()
+    const from = {x:source.x+source.width/2,y:source.y+source.height/2}
+    const to = {x:target.x+target.width/2,y:target.y+target.height*.45}
+    if (touch) {
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[from]})
+      for (let i=1;i<=6;i++) await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:from.x+(to.x-from.x)*i/6,y:from.y+(to.y-from.y)*i/6}]})
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      await cdp.detach()
+    } else {
+      // ドロップ先を外した場合は消費されない。
+      await page.mouse.move(from.x,from.y)
+      await page.mouse.down()
+      await page.mouse.move(5,5,{steps:6})
+      await page.mouse.up()
+      assert.equal(await token.count(),1)
+      await page.mouse.move(from.x,from.y)
+      await page.mouse.down()
+      await page.mouse.move(to.x,to.y,{steps:8})
+      await page.mouse.up()
+    }
+    await page.locator('[data-buddy-flight]').waitFor({state:'visible'})
+    assert.equal(await sprite.getAttribute('data-buddy-eating'),'true')
+    assert.match(await sprite.getAttribute('src'),/chick-eat\.svg$/)
+    await page.getByRole('status').filter({hasText:'のキャラクターを食べたよ！'}).waitFor()
+    await token.waitFor({state:'hidden'})
+    await page.locator('[data-buddy-flight]').waitFor({state:'hidden'})
+    assert.equal(await sprite.getAttribute('data-buddy-eating'),'false')
+    await page.reload()
+    await page.getByText('面接が近いね。',{exact:false}).first().waitFor()
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('devpath-test-buddy-food'))),[])
+    assert.equal(await page.locator('[data-buddy-food]').count(),0)
+    await page.close()
+    console.log('Buddy feeding: '+(touch?'touch':'mouse'))
+  }
+
+  for (const [mode,reducedMotion] of [
+    ['feed-static','no-preference'],['feed-reduced','reduce'],['feed-disabled','no-preference'],
+    ['feed-error','no-preference'],['feed-many','no-preference'],
+  ]) {
+    const page = await browser.newPage({viewport:{width:390,height:900},reducedMotion})
+    page.on('pageerror',error=>failures.push(error.message))
+    await page.addInitScript(value=>{globalThis.__devpathMode=value},mode)
+    await page.goto(base+'/')
+    const foods = page.locator('[data-buddy-food]')
+    if (mode === 'feed-disabled') {
+      await page.getByText('今日も、自分のペースで進もう。',{exact:true}).waitFor()
+      assert.equal(await foods.count(),0)
+    } else {
+      await foods.first().waitFor()
+      if (mode === 'feed-many') {
+        assert.equal(await foods.count(),4)
+        await page.getByText('残り 5 件・4件ずつ表示').waitFor()
+      }
+      // キーボードでも食べさせられる。
+      await foods.first().focus()
+      await page.keyboard.press('Enter')
+      if (mode === 'feed-error') {
+        await page.getByRole('alert').filter({hasText:'食事イベントの保存失敗'}).waitFor()
+        assert.equal(await foods.count(),1)
+      } else {
+        await page.getByRole('status').filter({hasText:'のキャラクターを食べたよ！'}).waitFor()
+        if (mode === 'feed-many') {
+          await page.locator('[data-buddy-flight]').waitFor({state:'hidden'})
+          await page.locator('[data-buddy-food="feed-4"]').waitFor()
+          assert.equal(await foods.count(),4)
+        } else {
+          assert.equal(await page.locator('[data-buddy-flight]').count(),0)
+          assert.equal(await page.locator('[data-buddy-eating="true"]').count(),0)
+          await foods.first().waitFor({state:'hidden'})
+        }
+      }
+    }
+    await page.close()
+    console.log('Buddy feeding: '+mode)
+  }
+
   const journal = await browser.newPage({viewport:{width:390,height:900}})
   journal.on('pageerror',error=>failures.push(error.message))
   await journal.goto(base+'/reflections')

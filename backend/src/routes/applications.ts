@@ -7,6 +7,7 @@ import { conflict } from '../lib/errors'
 import { ownApplication, ownStep } from '../repositories/ownership'
 import { upcomingApplicationSchedules } from '../repositories/schedules'
 import { pendingResultsSql } from '../repositories/pendingResults'
+import { cancelPendingBuddyFood, enqueueBuddyFood } from '../repositories/buddyFood'
 import { applicationFields, stepFields } from '../validators/application'
 import { rejectApplication, summarizeApplication } from '../services/applicationRules'
 import { applicationEmotion, stepEmotion } from '../services/resultEvents'
@@ -33,15 +34,21 @@ app.patch('/:id', async c => {
     conflict('すでに応募状態が更新されています。再読み込みしてください')
   }
   const fields = applicationFields(input, application)
-  const result = await update(db, 'applications', { ...fields, updated_at: now() },
-    'id=? AND updated_at=? AND status=?', application.id, application.updated_at, application.status).run()
+  const event = applicationEmotion(application.status, fields.status, input.correction)
+  const operations = [update(db, 'applications', { ...fields, updated_at: now() },
+    'id=? AND updated_at=? AND status=?', application.id, application.updated_at, application.status)]
+  if (event === 'rejected') operations.push(enqueueBuddyFood(db, uid, application.id))
+  if (application.status === 'rejected' && fields.status !== 'rejected') {
+    operations.push(cancelPendingBuddyFood(db, uid, application.id))
+  }
+  const [result] = await db.batch(operations)
 
   if (!result.meta.changes) conflict('他の操作で更新されました。再読み込みしてください')
   const saved = await ownApplication(db, uid, application.id)
   return ok(c, {
     ...summarizeApplication(saved),
     emotion_event: saved.status === fields.status
-      ? applicationEmotion(application.status, fields.status, input.correction) : null,
+      ? event : null,
   })
 })
 
@@ -73,7 +80,12 @@ app.post('/:id/steps', async c => {
   const input = await body(c)
   const step = { ...stamp(), application_id: application.id, ...stepFields(input) }
   const operations = [insertSelectionStep(db, application, step)]
-  if (step.result === 'failed') operations.push(rejectApplication(db, application, input))
+  if (step.result === 'failed') {
+    operations.push(rejectApplication(db, application, input))
+    if (stepEmotion(application.status, 'pending', step.result, input.correction) === 'rejected') {
+      operations.push(enqueueBuddyFood(db, uid, application.id))
+    }
+  }
   const written = await db.batch(operations)
   if (!written[0].meta.changes) conflict('他の操作で更新されました。再読み込みしてください')
   const saved = await ownStep(db, uid, step.id)
@@ -96,6 +108,9 @@ steps.patch('/:id', async c => {
 
   if (fields.result === 'failed' && step.result !== 'failed') {
     operations.push(rejectApplication(db, application, input))
+    if (stepEmotion(application.status, step.result, fields.result, input.correction) === 'rejected') {
+      operations.push(enqueueBuddyFood(db, uid, application.id))
+    }
   }
   const written = await db.batch(operations)
   if (!written[0].meta.changes) conflict('他の操作で更新されました。再読み込みしてください')

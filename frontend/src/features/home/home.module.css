@@ -74,6 +74,13 @@
   background: #fce8ee;
 }
 .buddyMotion { animation: buddy-hop 540ms ease-out; }
+.buddyChomp { animation: buddy-chomp 780ms ease-in-out; }
+@keyframes buddy-chomp {
+  0%, 100% { transform: scale(1); }
+  25% { transform: scale(1.035, 1.07); }
+  55% { transform: scale(.96, .94); }
+  75% { transform: scale(1.04, 1.02); }
+}
 @keyframes buddy-hop {
   0%, 100% { transform: translateY(0); }
   35% { transform: translateY(-8px); }
@@ -81,7 +88,7 @@
   80% { transform: translateY(-3px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .buddyMotion { animation: none; }
+  .buddyMotion, .buddyChomp { animation: none; }
 }
 
 .stats {
