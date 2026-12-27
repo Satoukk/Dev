@@ -108,14 +108,27 @@ try {
         const character = await sprite.boundingBox()
         const main = await page.locator('main').boundingBox()
         const question = await page.getByRole('heading', { name: '選考結果は出ましたか？' }).boundingBox()
-        assert.ok(character.width >= 144 && Math.abs(character.width - character.height) <= 1,
-          'full-body home buddy must be large and square at ' + width + 'px')
+        const background = page.locator('[data-buddy-background]')
+        await background.waitFor({ state: 'visible' })
+        const backdrop = await background.boundingBox()
+        assert.ok(Math.abs(backdrop.x - main.x) <= 2 && Math.abs(backdrop.width - main.width) <= 2 &&
+          Math.abs(backdrop.y) <= 2 && Math.abs(backdrop.height - 900) <= 2,
+          'home backdrop must fill the viewport outside the navigation at ' + width + 'px')
+        assert.equal(await background.evaluate(el => getComputedStyle(el).position), 'fixed')
+        assert.equal(await background.evaluate(el => getComputedStyle(el).pointerEvents), 'none')
+        assert.ok(character.width >= Math.min(240, main.width - 20) &&
+          character.width >= Math.min(main.width * .7, 650) && Math.abs(character.width - character.height) <= 1,
+          'full-body background buddy must be large and square at ' + width + 'px')
         assert.ok(Math.abs(character.x + character.width / 2 - main.x - main.width / 2) <= 2,
           'home buddy must be horizontally centered in main at ' + width + 'px')
         assert.ok(character.y + character.height <= question.y, 'home buddy must appear before result reminders')
         const speak = await page.getByRole('button', { name: '相棒のメッセージを変更' }).boundingBox()
         assert.ok(Math.abs(speak.x + speak.width / 2 - main.x - main.width / 2) <= 2 &&
           speak.y >= character.y + character.height, 'conversation must be centered underneath the buddy')
+        await page.evaluate(() => window.scrollTo(0, 400))
+        const scrolledBackdrop = await background.boundingBox()
+        assert.ok(Math.abs(scrolledBackdrop.y - backdrop.y) <= 2, 'buddy backdrop must stay fixed while scrolling')
+        await page.evaluate(() => window.scrollTo(0, 0))
         if (width >= 900) await page.getByText('登録企業', { exact: true }).waitFor({ state: 'visible' })
         assert.equal(await page.getByText('登録企業', { exact: true }).isVisible(), width >= 900)
         if (width >= 900) {
@@ -125,6 +138,7 @@ try {
         }
       }
       if (path === '/companies') {
+        assert.equal(await page.locator('[data-buddy-background]').count(), 0, 'home backdrop must not leak into other pages')
         assert.equal(await page.getByText('企業名', { exact: true }).isVisible(), width >= 900)
         assert.equal(await page.getByText('業界', { exact: true }).isVisible(), width >= 1200)
         assert.equal(await page.getByText('職種', { exact: true }).isVisible(), width >= 1200)
@@ -276,7 +290,7 @@ try {
       assert.ok(svg.includes('data-part="' + part + '"'), tone + ' sprite must include ' + part)
     }
     await page.getByRole('button',{name:'相棒のメッセージを変更'}).click()
-    assert.equal((await sprite.locator('..').locator('[aria-live="polite"]').innerText()).includes(expected),false)
+    assert.equal((await page.getByRole('region',{name:'相棒'}).locator('[aria-live="polite"]').innerText()).includes(expected),false)
     assert.equal(await sprite.evaluate(img=>getComputedStyle(img).animationName!=='none'),animated)
     await page.close()
   }
