@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" shape-rendering="crispEdges">
+  <!-- Feet, wings and body sit behind the original 16px face. -->
+  <g data-part="feet">
+    <path fill="#583b49" d="M6 19h4v2h1v2H5v-2h1zM14 19h4v2h1v2h-6v-2h1z"/>
+    <path fill="#f29d3f" d="M6 21h4v1H6zM14 21h4v1h-4z"/>
+  </g>
+  <g data-part="wings">
+    <path fill="#583b49" d="M4 13h4v2h1v4H8v1H4v-1H3v-4h1zM16 13h4v2h1v4h-1v1h-4v-1h-1v-4h1z"/>
+    <path fill="#eeb949" d="M5 14h2v2h1v3H5v-1H4v-3h1zM17 14h2v1h1v3h-1v1h-3v-3h1z"/>
+  </g>
+  <g data-part="body">
+    <path fill="#583b49" d="M8 11h8v1h2v2h1v5h-1v2H6v-2H5v-5h1v-2h2z"/>
+    <path fill="#f8d45f" d="M8 12h8v1h2v6h-1v1H7v-1H6v-5h1v-1h1z"/>
+    <path fill="#ffe79b" d="M10 15h4v1h2v2h-1v1H9v-1H8v-2h2z"/>
+  </g>
+  <g data-part="head" transform="translate(4 0)">
+    <path fill="#583b49" d="M7 2h3v3H7z"/>
+    <path fill="#f8d45f" d="M8 2h1v3H8z"/>
+    <path fill="#583b49" d="M4 4h8v1h2v2h1v5h-1v2H2v-2H1V7h1V5h2z"/>
+    <path fill="#f8d45f" d="M4 5h8v1h2v6h-1v1H3v-1H2V7h1V6h1z"/>
+    <path fill="#f29d3f" d="M5 9h6v3H5z"/>
+    <path fill="#583b49" d="M4 7h2v1H4zM10 7h2v1h-2zM6 10h4v2H6z"/>
+    <path fill="#ed9daa" d="M2 9h3v2H2zM11 9h3v2h-3z"/>
+    <path fill="#ed9daa" d="M7 11h2v1H7z"/>
+  </g>
+</svg>

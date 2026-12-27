@@ -4,6 +4,8 @@ import { Character } from '../../components/ui'
 import { api, ApiError } from '../../lib/api'
 import type { BuddyFood } from '../../types/domain'
 import styles from './buddyFeeding.module.css'
+import { FEEDING_DURATION_MS, FEEDING_TIMELINE, SUCTION_MS } from './buddyFeedingAnimation'
+import type { FeedingPhase } from './buddyFeedingAnimation'
 
 interface Point { x: number, y: number }
 interface Drag {
@@ -23,7 +25,8 @@ interface Props {
   refresh: () => void
   animations: boolean
   spriteRef: RefObject<HTMLImageElement | null>
-  onEatingChange: (eating: boolean) => void
+  phase: FeedingPhase
+  onPhaseChange: (phase: FeedingPhase) => void
 }
 
 function middle(rect: DOMRect): Point {
@@ -40,26 +43,38 @@ function overBuddy(point: Point, rect: DOMRect | undefined) {
     && point.y >= rect.top + rect.height * .09 && point.y <= rect.bottom - rect.height * .04
 }
 
-export function BuddyFeeding({ foods, loadError, refresh, animations, spriteRef, onEatingChange }: Props) {
+export function BuddyFeeding({ foods, loadError, refresh, animations, spriteRef, phase, onPhaseChange }: Props) {
   const activeDrag = useRef<Drag | null>(null)
   const ignoreClick = useRef(false)
   const inFlight = useRef(false)
   const [drag, setDrag] = useState<Drag | null>(null)
   const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<{ food: BuddyFood, start: Point } | null>(null)
   const [flight, setFlight] = useState<Flight | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
+  function motionAllowed() {
+    return animations && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  }
+
+  function successMessage(food: BuddyFood) {
+    return food.companyName + 'のキャラクターを食べたよ！お疲れさま。'
+  }
+
   useEffect(() => {
     if (!flight) return
-    const timer = window.setTimeout(() => {
+    const timers = FEEDING_TIMELINE.map(({ at, phase }) =>
+      window.setTimeout(() => onPhaseChange(phase), at))
+    timers.push(window.setTimeout(() => {
       setFlight(null)
       setBusy(false)
       inFlight.current = false
-      onEatingChange(false)
-    }, 800)
-    return () => window.clearTimeout(timer)
-  }, [flight, onEatingChange])
+      onPhaseChange('idle')
+      setMessage(successMessage(flight.food))
+    }, FEEDING_DURATION_MS))
+    return () => timers.forEach(timer => window.clearTimeout(timer))
+  }, [flight, onPhaseChange])
 
   async function feed(food: BuddyFood, start: Point) {
     if (inFlight.current) return
@@ -67,22 +82,30 @@ export function BuddyFeeding({ foods, loadError, refresh, animations, spriteRef,
     setBusy(true)
     setError('')
     setMessage('')
+    if (motionAllowed()) {
+      setPending({ food, start })
+      onPhaseChange('ready')
+    }
     try {
-      // DBに反映できた時だけキャラクターを消化済みにする。
+      // DBに反映できた時だけ食べる演出を始める。
       await api<void>('/records/buddy-food/' + encodeURIComponent(food.applicationId) + '/eat', 'POST')
+      setPending(null)
       const rect = spriteRef.current?.getBoundingClientRect()
-      if (rect && animations && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        onEatingChange(true)
+      if (rect && motionAllowed()) {
         setFlight({ food, start, mouth: mouthOf(rect) })
+        onPhaseChange('suck')
       } else {
         setBusy(false)
         inFlight.current = false
+        onPhaseChange('idle')
+        setMessage(successMessage(food))
       }
-      setMessage(food.companyName + 'のキャラクターを食べたよ！お疲れさま。')
       refresh()
     } catch (err) {
+      setPending(null)
       setBusy(false)
       inFlight.current = false
+      onPhaseChange('idle')
       if (err instanceof ApiError && [404, 409].includes(err.status)) {
         setError('イベントが更新されました。最新の状態を読み込みます。')
         refresh()
@@ -108,7 +131,10 @@ export function BuddyFeeding({ foods, loadError, refresh, animations, spriteRef,
     const rect = spriteRef.current?.getBoundingClientRect()
     const next = { ...current, point, moved, mouth: rect ? mouthOf(rect) : undefined, ready: overBuddy(point, rect) }
     activeDrag.current = next
-    if (moved) setDrag(next)
+    if (moved) {
+      setDrag(next)
+      if (motionAllowed()) onPhaseChange(next.ready ? 'ready' : 'idle')
+    }
   }
 
   function endDrag(event: PointerEvent<HTMLButtonElement>, cancelled = false) {
@@ -117,10 +143,15 @@ export function BuddyFeeding({ foods, loadError, refresh, animations, spriteRef,
     activeDrag.current = null
     setDrag(null)
     if (current.moved || cancelled) ignoreClick.current = true
-    if (cancelled || !current.moved) return
+    if (cancelled || !current.moved) {
+      onPhaseChange('idle')
+      return
+    }
     const point = { x: event.clientX, y: event.clientY }
     if (overBuddy(point, spriteRef.current?.getBoundingClientRect())) {
       void feed(current.food, point)
+    } else {
+      onPhaseChange('idle')
     }
   }
 
@@ -130,6 +161,9 @@ export function BuddyFeeding({ foods, loadError, refresh, animations, spriteRef,
     left: flight.start.x, top: flight.start.y,
     '--feed-dx': (flight.mouth.x - flight.start.x) + 'px',
     '--feed-dy': (flight.mouth.y - flight.start.y) + 'px',
+    '--feed-mid-x': (flight.mouth.x - flight.start.x) * .42 + 'px',
+    '--feed-mid-y': ((flight.mouth.y - flight.start.y) * .42 - 22) + 'px',
+    '--feed-duration': SUCTION_MS + 'ms',
   } as CSSProperties : undefined
 
   if (!foods.length && !flight && !busy && !message && !error && !loadError) return null
@@ -146,7 +180,7 @@ export function BuddyFeeding({ foods, loadError, refresh, animations, spriteRef,
           {foods.slice(0, 4).map(food => (
             <button key={food.applicationId} type="button" className={styles.food}
               data-buddy-food={food.applicationId}
-              data-dragging={drag?.food.applicationId === food.applicationId}
+              data-dragging={drag?.food.applicationId === food.applicationId || pending?.food.applicationId === food.applicationId || flight?.food.applicationId === food.applicationId}
               aria-label={food.companyName + '（' + food.applicationLabel + '）を食べさせる'}
               title={food.companyName + ' / ' + food.applicationLabel}
               disabled={busy}
@@ -169,10 +203,15 @@ export function BuddyFeeding({ foods, loadError, refresh, animations, spriteRef,
         <Character id={drag.food.characterId} size={64} />
       </div>}
       {mouth && <div className={styles.dropTarget} data-ready={ready} aria-hidden="true"
-        style={{ left: mouth.x, top: mouth.y }}>ここにドロップ</div>}
-      {flight && <div className={styles.flight} data-buddy-flight aria-hidden="true" style={flightStyle}>
+        style={{ left: mouth.x, top: mouth.y }}><span>{ready ? 'はなして食べさせる' : 'ここにドロップ'}</span></div>}
+      {pending && <div className={styles.dragGhost} aria-hidden="true" style={{ left: pending.start.x, top: pending.start.y }}>
+        <Character id={pending.food.characterId} size={64} />
+      </div>}
+      {flight && phase === 'suck' && <div className={styles.flight} data-buddy-flight aria-hidden="true" style={flightStyle}>
         <Character id={flight.food.characterId} size={64} />
       </div>}
+      {flight && (phase === 'chew' || phase === 'chew-open' || phase === 'celebrate') &&
+        <FeedingParticles key={phase} mouth={flight.mouth} celebrate={phase === 'celebrate'} />}
       {busy && !flight && <p className={styles.notice} role="status">保存中…</p>}
       {message && <p className={styles.notice} role="status">{message}</p>}
       {(error || loadError) && <div className={styles.notice} role="alert">
@@ -180,4 +219,36 @@ export function BuddyFeeding({ foods, loadError, refresh, animations, spriteRef,
       </div>}
     </div>
   )
+}
+
+const crumbs = [
+  { x: -34, y: -28, color: '#d28a40' },
+  { x: 40, y: -22, color: '#f2b443' },
+  { x: -44, y: 12, color: '#f8d45f' },
+  { x: 30, y: 26, color: '#d28a40' },
+]
+
+const sparkles = [
+  { x: -94, y: -82, color: '#f6b43e' },
+  { x: 92, y: -73, color: '#f6b43e' },
+  { x: -120, y: -16, color: '#e58ea1' },
+  { x: 120, y: -22, color: '#e58ea1' },
+  { x: -72, y: 48, color: '#ffd55e' },
+  { x: 74, y: 48, color: '#ffd55e' },
+  { x: -28, y: -120, color: '#e58ea1' },
+  { x: 30, y: -112, color: '#f6b43e' },
+]
+
+function FeedingParticles({ mouth, celebrate }: { mouth: Point, celebrate: boolean }) {
+  return <div className={styles.particles} data-buddy-effects={celebrate ? 'sparkles' : 'crumbs'}
+    aria-hidden="true" style={{ left: mouth.x, top: mouth.y }}>
+    {(celebrate ? sparkles : crumbs).map((particle, index) =>
+      <span key={index} className={celebrate ? styles.sparkle : styles.crumb}
+        style={{
+          '--particle-x': particle.x + 'px',
+          '--particle-y': particle.y + 'px',
+          '--particle-color': particle.color,
+          '--particle-delay': (celebrate ? index % 3 * 45 : 0) + 'ms',
+        } as CSSProperties} />)}
+  </div>
 }
