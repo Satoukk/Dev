@@ -312,6 +312,12 @@ try {
     await token.waitFor()
     await token.scrollIntoViewIfNeeded()
     const sprite = page.locator('[data-buddy-tone]')
+    await sprite.evaluate(element => {
+      globalThis.__feedingPhases = [element.getAttribute('data-buddy-phase')]
+      new MutationObserver(() => {
+        globalThis.__feedingPhases.push(element.getAttribute('data-buddy-phase'))
+      }).observe(element,{attributes:true,attributeFilter:['data-buddy-phase']})
+    })
     const source = await token.boundingBox()
     const target = await sprite.boundingBox()
     const from = {x:source.x+source.width/2,y:source.y+source.height/2}
@@ -335,9 +341,14 @@ try {
       await page.mouse.up()
     }
     await page.locator('[data-buddy-flight]').waitFor({state:'visible'})
-    assert.equal(await sprite.getAttribute('data-buddy-eating'),'true')
-    assert.match(await sprite.getAttribute('src'),/chick-eat\.svg$/)
+    await page.locator('[data-buddy-phase="celebrate"]').waitFor()
+    assert.match(await sprite.getAttribute('src'),/chick-cheer\.svg$/)
+    await page.locator('[data-buddy-effects="sparkles"]').waitFor({state:'attached'})
     await page.getByRole('status').filter({hasText:'のキャラクターを食べたよ！'}).waitFor()
+    const phases = await page.evaluate(()=>globalThis.__feedingPhases)
+    const suction = phases.indexOf('suck')
+    assert.ok(suction > 0 && phases.slice(0,suction).includes('ready'), phases.join(','))
+    assert.deepEqual(phases.slice(suction),['suck','chew','chew-open','chew','swallow','celebrate','idle'])
     await token.waitFor({state:'hidden'})
     await page.locator('[data-buddy-flight]').waitFor({state:'hidden'})
     assert.equal(await sprite.getAttribute('data-buddy-eating'),'false')

@@ -74,12 +74,54 @@
   background: #fce8ee;
 }
 .buddyMotion { animation: buddy-hop 540ms ease-out; }
-.buddyChomp { animation: buddy-chomp 780ms ease-in-out; }
-@keyframes buddy-chomp {
+.buddySprite[data-buddy-phase="ready"] {
+  filter: drop-shadow(0 0 16px #ffc75e90);
+}
+.buddySprite[data-buddy-phase="suck"] {
+  transform-origin: 50% 45.833%;
+  animation: buddy-suck 650ms ease-in-out;
+}
+.buddySprite[data-buddy-phase="chew"] {
+  transform-origin: 50% 92%;
+  animation: buddy-chew 200ms ease-in-out;
+}
+.buddySprite[data-buddy-phase="chew-open"] {
+  transform-origin: 50% 92%;
+  animation: buddy-chew-open 200ms ease-in-out;
+}
+.buddySprite[data-buddy-phase="swallow"] {
+  transform-origin: 50% 92%;
+  animation: buddy-gulp 250ms ease-in-out;
+}
+.buddySprite[data-buddy-phase="celebrate"] {
+  transform-origin: 50% 92%;
+  animation: buddy-celebrate 720ms ease-in-out;
+}
+@keyframes buddy-suck {
   0%, 100% { transform: scale(1); }
-  25% { transform: scale(1.035, 1.07); }
-  55% { transform: scale(.96, .94); }
-  75% { transform: scale(1.04, 1.02); }
+  30% { transform: scale(1.025, 1.045); }
+  80% { transform: scale(1.05, 1.02); }
+}
+@keyframes buddy-chew {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.045, .96); }
+}
+@keyframes buddy-chew-open {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(.985, 1.035); }
+}
+@keyframes buddy-gulp {
+  0%, 100% { transform: scale(1); }
+  35% { transform: translateY(-7px) scale(.97, 1.05); }
+  70% { transform: scale(1.025, .97); }
+}
+@keyframes buddy-celebrate {
+  0%, 100% { transform: translateY(0) scale(1); }
+  13% { transform: scale(1.045, .95); }
+  35% { transform: translateY(-22px) rotate(-2deg) scale(.99, 1.025); }
+  53% { transform: scale(1.035, .96); }
+  75% { transform: translateY(-12px) rotate(2deg) scale(1, 1.02); }
+  90% { transform: translateY(0) scale(1.015, .99); }
 }
 @keyframes buddy-hop {
   0%, 100% { transform: translateY(0); }
@@ -88,7 +130,7 @@
   80% { transform: translateY(-3px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .buddyMotion, .buddyChomp { animation: none; }
+  .buddyMotion, .buddySprite[data-buddy-phase] { animation: none; }
 }
 
 .stats {

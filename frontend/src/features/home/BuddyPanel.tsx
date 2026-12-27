@@ -1,10 +1,12 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Header } from '../../components/ui'
 import { buddyMessageSet } from './buddyMessages'
 import type { BuddyContext } from './buddyMessages'
 import styles from './home.module.css'
 import type { BuddyFood } from '../../types/domain'
 import { BuddyFeeding } from './BuddyFeeding'
+import { feedingSprites } from './buddyFeedingAnimation'
+import type { FeedingPhase } from './buddyFeedingAnimation'
 
 const sprites = {
   neutral: 'chick.svg',
@@ -24,23 +26,31 @@ function Conversation({ title, words, tone, animations, events, foods, foodError
   refreshFood: () => void
 }) {
   const [turn, setTurn] = useState(0)
-  const [eating, setEating] = useState(false)
+  const [phase, setPhase] = useState<FeedingPhase>('idle')
+  const eating = phase !== 'idle' && phase !== 'ready'
   const spriteRef = useRef<HTMLImageElement>(null)
+  useEffect(() => {
+    if (!animations || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    for (const sprite of new Set(Object.values(feedingSprites))) {
+      const image = new Image()
+      image.src = '/characters/buddy/' + sprite
+    }
+  }, [animations])
   return (
     <section aria-label="相棒">
       <div className={styles.buddyBackground} data-buddy-background aria-hidden="true">
-        <img key={turn} ref={spriteRef} className={styles.buddySprite + (eating ? ' ' + styles.buddyChomp : animations && turn > 0 ? ' ' + styles.buddyMotion : '')}
-          data-buddy-tone={tone} data-buddy-eating={eating} width={216} height={216}
-          src={'/characters/buddy/' + (eating ? 'chick-eat.svg' : sprites[tone])} alt="" />
+        <img key={turn} ref={spriteRef} className={styles.buddySprite + (phase === 'idle' && animations && turn > 0 ? ' ' + styles.buddyMotion : '')}
+          data-buddy-tone={tone} data-buddy-phase={phase} data-buddy-eating={eating} width={216} height={216}
+          src={'/characters/buddy/' + (phase === 'idle' ? sprites[tone] : feedingSprites[phase])} alt="" />
       </div>
       <div className={styles.buddyForeground}>
         <Header title={title} />
         {events && <BuddyFeeding foods={foods} loadError={foodError} refresh={refreshFood}
-          animations={animations} spriteRef={spriteRef} onEatingChange={setEating} />}
+          animations={animations} spriteRef={spriteRef} phase={phase} onPhaseChange={setPhase} />}
         <div className={styles.buddyText}>
           <p aria-live="polite">{words[turn % words.length]}</p>
           <button type="button" className={styles.buddySpeak} aria-label="相棒のメッセージを変更"
-            onClick={() => setTurn(value => value + 1)}>話しかける</button>
+            disabled={phase !== 'idle'} onClick={() => setTurn(value => value + 1)}>話しかける</button>
         </div>
       </div>
     </section>
