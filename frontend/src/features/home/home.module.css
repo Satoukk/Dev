@@ -22,7 +22,7 @@
 .buddySprite {
   display: block;
   flex: none;
-  width: clamp(112px, 17vw, 168px);
+  width: clamp(144px, 20vw, 216px);
   max-width: 100%;
   height: auto;
   aspect-ratio: 1;
