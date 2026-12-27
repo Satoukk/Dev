@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { allCompanies } from '../../lib/api'
 import { useLoad, useResource } from '../../hooks/useResource'
 import { events, statuses, today, shiftDate } from '../../lib/constants'
-import type { Schedule, Profile, Company } from '../../types/domain'
+import type { Schedule, Profile, Company, BuddyFood } from '../../types/domain'
 import { Card, Character, Empty, Loading } from '../../components/ui'
 import styles from './home.module.css'
 import { BuddyPanel } from './BuddyPanel'
@@ -59,6 +59,7 @@ export function HomePage() {
   const schedules = useResource<Schedule[]>('/schedules?from=' + today() + '&to=' + shiftDate(today(), 30))
   const profile = useResource<Profile>('/users/me')
   const buddy = useResource<BuddyContext>('/records/buddy-context')
+  const food = useResource<BuddyFood[]>('/records/buddy-food')
   const interviewNear = !!schedules.data?.some(schedule =>
     schedule.eventType === 'interview' && !schedule.completedAt && !schedule.selectionStepId
       && schedule.scheduledOn >= today() && schedule.scheduledOn <= shiftDate(today(), 1),
@@ -67,9 +68,10 @@ export function HomePage() {
   return (
     <>
       <BuddyPanel title={profile.data?.displayName ? 'こんにちは、' + profile.data.displayName + 'さん' : 'ホーム'}
-        interviewNear={interviewNear} context={buddy.data} />
+        interviewNear={interviewNear} context={buddy.data} foods={food.data ?? []}
+        foodError={food.error} refreshFood={food.refresh} />
       <div className={styles.homeContent}>
-        <PendingResultReminder onSaved={() => { companies.refresh(); buddy.refresh() }} />
+        <PendingResultReminder onSaved={() => { companies.refresh(); buddy.refresh(); food.refresh() }} />
         <ReminderPanel />
         <div className={styles.quickLinks}><Link to="/tasks">ToDo</Link><Link to="/compare">企業比較</Link><Link to="/interviews">面接記録</Link><Link to="/analytics">就活分析</Link><Link to="/reflections">振り返り</Link></div>
         <div className={styles.statsPanel}>

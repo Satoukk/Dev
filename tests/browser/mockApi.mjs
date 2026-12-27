@@ -24,8 +24,19 @@ const schedule = {
 const tasks = [{ id:'t1',companyId:'c1',applicationId:'a1',companyName,title:'ESを準備する',dueOn:today,memo:null,completedAt:null }]
 const steps = [step]
 const reflections = new Map()
-const settings = { eventsEnabled: mode !== 'disabled', animationsEnabled: mode !== 'static' }
+const settings = { eventsEnabled: mode !== 'disabled' && mode !== 'feed-disabled', animationsEnabled: mode !== 'static' && mode !== 'feed-static' }
 const profile = { id: 'fixture', displayName: 'テストユーザー', graduationYear: 2028 }
+const foodKey = 'devpath-test-buddy-food'
+const foodItem = {applicationId:'a1',applicationLabel:application.applicationLabel,companyId:'c1',companyName,characterId:'rabbit'}
+if (sessionStorage.getItem(foodKey) === null) {
+  const seeded = ['feed-static','feed-disabled','feed-error','feed-many','feed-reduced'].includes(mode)
+  const items = mode === 'feed-many' ? Array.from({length:5},(_,i)=>({
+    ...foodItem, applicationId:'feed-'+i, companyId:'c-'+i, companyName:'不採用テスト企業'+(i+1),
+  })) : seeded ? [foodItem] : []
+  sessionStorage.setItem(foodKey,JSON.stringify(items))
+}
+const getFood = () => JSON.parse(sessionStorage.getItem(foodKey) || '[]')
+const setFood = items => sessionStorage.setItem(foodKey,JSON.stringify(items))
 
 export class ApiError extends Error {
   constructor(status, code, message) {
@@ -43,6 +54,7 @@ export async function api(path, method = 'GET', data) {
         applicationLabel: application.applicationLabel, companyName, characterId: company.characterId,
       }] : []
     }
+    if (path === '/records/buddy-food') return settings.eventsEnabled && mode !== 'buddy-disabled' ? getFood() : []
     if (path === '/reflections') return [...reflections.values()].map(record=>({...record}))
     if (path === '/records/buddy-context') {
       const eventsEnabled = settings.eventsEnabled && mode !== 'buddy-disabled'
@@ -76,6 +88,14 @@ export async function api(path, method = 'GET', data) {
     if (path === '/applications/a1') return application
     if (path === '/applications/a1/steps') return steps.map(item=>({...item}))
     if (path.startsWith('/schedules?')) return [schedule]
+  }
+  if (path.startsWith('/records/buddy-food/') && method === 'POST') {
+    if (mode === 'feed-error') throw new ApiError(500,'TEST_FAILURE','食事イベントの保存失敗')
+    const id = path.split('/').at(-2)
+    const items = getFood()
+    if (!settings.eventsEnabled || !items.some(item=>item.applicationId===id)) throw new ApiError(404,'NOT_FOUND','対象がありません')
+    setFood(items.filter(item=>item.applicationId!==id))
+    return
   }
   if (path.startsWith('/reflections/') && ['PUT','DELETE'].includes(method)) {
     const recordedOn = path.split('/').at(-1)
@@ -112,6 +132,7 @@ export async function api(path, method = 'GET', data) {
     if (data.result === 'failed') {
       application.status = 'rejected'
       application.endedOn = today
+      if (previous === 'pending' && settings.eventsEnabled && !getFood().some(item=>item.applicationId==='a1')) setFood([...getFood(),foodItem])
     }
     return { ...step, emotionEvent: previous === 'pending' ? (step.result === 'passed' ? 'passed' : 'rejected') : null }
   }
